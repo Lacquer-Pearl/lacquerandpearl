@@ -100,6 +100,7 @@ interface SaveState {
   buy: (id: MaterialId) => boolean;
   /** 엽전을 낸다. 모자라면 false */
   payCoins: (amount: number) => boolean;
+  startMachineRecut: (progress: CraftProgress, plan: ShellPlan, polygonsFor: (placement: ShellPlacement) => { x: number; y: number }[][]) => boolean;
   /** "ok" | "used" | "invalid" */
   redeemCoupon: (code: string) => "ok" | "used" | "invalid";
   /** 설문 참여 보상 (1회) */
@@ -224,6 +225,31 @@ export const useSave = create<SaveState>()(
         const { money } = get();
         if (money < amount) return false;
         set({ money: money - amount });
+        return true;
+      },
+
+      startMachineRecut: (progress, plan, polygonsFor) => {
+        const state = get();
+        const session = progress.recutSession;
+        const current = state.craftProgress?.recutSession;
+        if (
+          session?.mode !== "machine" || current?.mode !== "choose" ||
+          current.pieceId !== session.pieceId || state.money < MACHINE_CUT_COST ||
+          !plan.placements.some(p => p.pieceId === session.pieceId)
+        ) return false;
+        const result = commitNest({
+          ledger: sealCut(state.shellLedger, session.pieceId),
+          stock: pearlStock(state.inventory),
+          plan, polygonsFor, ownedPieceIds: [session.pieceId],
+        });
+        if (!result.ok) return false;
+        // The receipt, material reservation and fee survive a reload together.
+        set({
+          money: state.money - MACHINE_CUT_COST,
+          inventory: applyPearlStock(state.inventory, result.stock),
+          shellLedger: result.ledger,
+          craftProgress: progress,
+        });
         return true;
       },
 

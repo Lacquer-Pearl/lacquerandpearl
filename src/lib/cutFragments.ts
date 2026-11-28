@@ -92,7 +92,7 @@ export function nextCutAttempt(prev: PieceCutResult, next: PieceCutResult, extra
 export interface RecutSession {
   pieceId: string;
   pending: PieceCutResult;
-  mode: "choose" | "manual" | "auto" | "fresh" | "saw";
+  mode: "choose" | "manual" | "auto" | "fresh" | "saw" | "machine";
   sealed: boolean;
   draft?: ShellPlan;
   /** 이번 재절단에 새로 연 장. 톱질이 끝나면 pending.extraSheets 로 옮긴다. */

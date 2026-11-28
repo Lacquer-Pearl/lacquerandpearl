@@ -505,8 +505,6 @@ export function releaseReservation(ledger: ShellLedger, pieceId: string, polygon
   };
 }
 
-let sealNonce = 0;
-
 /**
  * 이미 잘라 낸 자리를 그 문양의 현재 배치에서 떼어 영구 점유로 남긴다.
  * 같은 문양을 다시 구획할 수 있고, 잘라 낸 영역은 되살아나지 않는다.
@@ -517,7 +515,10 @@ export function sealCut(ledger: ShellLedger, pieceId: string): ShellLedger {
     (sheet) => sheet.placements.some((item) => item.pieceId === pieceId) || sheet.cutPieceIds.includes(pieceId),
   );
   if (!live) return ledger;
-  const spentId = `${pieceId}#${(++sealNonce).toString(36)}`;
+  const cutIds = new Set(ledger.sheets.flatMap(sheet => sheet.cutPieceIds));
+  let suffix = 1;
+  while (cutIds.has(`${pieceId}#${suffix.toString(36)}`)) suffix++;
+  const spentId = `${pieceId}#${suffix.toString(36)}`;
   return {
     sheets: ledger.sheets.map((sheet) => {
       const hasPlacement = sheet.placements.some((item) => item.pieceId === pieceId);

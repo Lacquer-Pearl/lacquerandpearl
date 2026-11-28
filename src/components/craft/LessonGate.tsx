@@ -44,6 +44,7 @@ const lines = {
   jul: ["초록 고리를 짚고 금빛 선을 천천히 따라가렴. 한 구간이 끝나면 손을 떼고 다음 초록 고리에서 다시 시작하는 거다.", "Press the green ring and follow the gold line slowly. After each section, lift and press the next green ring."],
   kkeun: ["버튼을 누르면 자개 띠가 움직인다. 그다음에는 표시가 칼날에 닿을 때마다 눌러 한 토막씩 잘라 보렴.", "Press to start the shell strip moving. Then press each time a mark reaches the blade to cut one length."],
   auto: ["기계에 맡기려면 먼저 가공비를 확인하렴. 맡기고 나면 잘린 조각을 받아 붙일 수 있단다.", "Check the fee before sending the piece to the machine. Your cut shell will be ready to place afterwards."],
+  machineRecut: ["괜찮다. 이번 조각은 기계에 맡겨도 돼. 가공비를 내면 같은 문양을 다시 잘라 준단다. 손으로 한 번 더 해 봐도 좋아.", "It happens. The machine can cut a replacement for the fee shown, or you can try again by hand."],
   newGlue: ["아교가 말랐구나. 아교를 다시 묻힌 뒤 조각을 집어 보렴.", "The glue has dried. Apply fresh glue before picking up the shell again."],
   resumeCut: ["둘로 갈라졌지만 두 조각 모두 쓸 수 있단다. 손을 뗐다가 초록 고리를 다시 짚고 남은 선을 마저 자르렴. 다 자르면 두 조각을 이어 붙일 수 있어.", "Both pieces are still usable. Lift your hand, press the green ring again and finish the outline. Once the cut is done, you can join the pieces."],
   join: ["절단면이 서로 맞는구나. ‘두 조각을 이어 붙이기’를 고르면 붙이기 공정에서 한 조각씩 맞출 수 있단다.", "The broken edges match. Choose “Join the two pieces” to fit them together during the gluing step."],
@@ -78,7 +79,7 @@ const targets: Record<Lesson, string> = {
   cloth: "[data-lesson=cloth]", clothLine: "[data-lesson=clothLine]", clothSnip: "[data-lesson=clothSnip]", lacquer: ".lacquer-bowl", brush: "[data-paint-canvas]",
   dry: "[data-lesson=dry]", humidify: "[data-lesson=humidify]", vent: "[data-lesson=vent]",
   heat: "[data-lesson=heat]", cool: "[data-lesson=cool]", cut: "[data-lesson=cut]", jul: ".saw-board", resumeCut: ".saw-board",
-  join: "[data-lesson=join]", recut: "[data-lesson=recut]", freshCut: "[data-lesson=freshCut]", pauseCut: "[data-lesson=pauseCut]", restock: "[data-lesson=restock]", newGlue: "[data-lesson=newGlue]",
+  machineRecut: "[data-lesson=machineRecut]", join: "[data-lesson=join]", recut: "[data-lesson=recut]", freshCut: "[data-lesson=freshCut]", pauseCut: "[data-lesson=pauseCut]", restock: "[data-lesson=restock]", newGlue: "[data-lesson=newGlue]",
   kkeun: "[data-lesson=kkeun]", auto: "[data-lesson=auto]", attach: "[data-lesson=attach]", iron: "[data-paint-canvas]",
   peel: "[data-lesson=peel]", wet: ".bench-surface .craft-touch-area", fill: ".lacquer-bowl", sand: "[data-paint-canvas]",
 };

@@ -239,6 +239,21 @@ test("sealing a cut keeps the spent region and frees that motif to be nested aga
   assert.equal(after.placements.find((item) => item.pieceId === "peony-b").x, beforeB.x);
 });
 
+test("previewing a machine replacement preserves the same spent regions as confirming after reload", () => {
+  const original = piece("wing", 20, 20);
+  const { opened } = autoNest([original], [], { white: 1 });
+  const sheet = opened[0];
+  const [current] = sheet.placements;
+  const earlier = { ...current, pieceId: "wing#1", x: current.x + 30, locked: true };
+  const ledger = { sheets: [{ ...sheet, placements: [earlier, current], cutPieceIds: [earlier.pieceId] }] };
+  const preview = sealCut(ledger, original.id);
+  const confirmed = sealCut(JSON.parse(JSON.stringify(ledger)), original.id);
+  assert.deepEqual(confirmed, preview);
+  assert.equal(new Set(confirmed.sheets[0].cutPieceIds).size, 2);
+  assert.deepEqual(ledger.sheets[0].cutPieceIds, [earlier.pieceId]);
+  assert.equal(ledger.sheets[0].placements[1].pieceId, original.id);
+});
+
 test("a recut with no leftover opens one new sheet and a second confirm does not charge again", () => {
   const sheet = makeSheet("white", "full");
   const blocker = { pieceId: "block", motifId: "block", sheetId: sheet.id, x: 84, y: 56, r: 0, s: 1 };

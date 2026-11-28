@@ -249,6 +249,16 @@ export default function CraftFlow() {
     sandOver: sandStats.current?.over,
     savedAt: Date.now(),
   }), [design, commission, stepIdx, nestPending]);
+  function withReplacement(plan: ShellPlan, pieceId: string): ShellPlan {
+    const previous = planRef.current;
+    const known = new Set(previous?.sheets.map(sheet => sheet.id));
+    return {
+      sheets: [...(previous?.sheets ?? []), ...plan.sheets.filter(sheet => !known.has(sheet.id))],
+      placements: [...(previous?.placements ?? []).filter(item => item.pieceId !== pieceId),
+        ...plan.placements.filter(item => item.pieceId === pieceId)],
+      confirmed: true,
+    };
+  }
   const built: Design = { ...design, pieces: placed.length ? placed : design.pieces };
   const defs = paintDefs(design, lang);
 
@@ -557,14 +567,18 @@ export default function CraftFlow() {
                 const result = commitShellPlan(plan, (placement) => motifPolygons(placement.motifId), false, [pieceId]);
                 if (!result.ok) return result;
               }
-              const kept = (planRef.current?.placements ?? []).filter((item) => item.pieceId !== pieceId);
-              const known = new Set((planRef.current?.sheets ?? []).map((sheet) => sheet.id));
-              planRef.current = {
-                sheets: [...(planRef.current?.sheets ?? []), ...plan.sheets.filter((sheet) => !known.has(sheet.id))],
-                placements: [...kept, ...plan.placements.filter((item) => item.pieceId === pieceId)],
-                confirmed: true,
-              };
+              planRef.current = withReplacement(plan, pieceId);
               return { ok: true };
+            }}
+            onMachineRecut={(plan, session) => {
+              if (recutRef.current?.mode !== "choose") return false;
+              const shellPlan = withReplacement(plan, session.pieceId);
+              const payload = { ...progressNow(session), shellPlan };
+              if (devSession) writeDevProgress(payload);
+              else if (!useSave.getState().startMachineRecut(payload, plan, p => motifPolygons(p.motifId))) return false;
+              planRef.current = shellPlan;
+              recutRef.current = session;
+              return true;
             }}
             onShop={() => {
               const payload = { ...progressNow(recutRef.current), dev: devSession || undefined };

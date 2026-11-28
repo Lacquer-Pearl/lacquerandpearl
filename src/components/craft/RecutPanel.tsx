@@ -10,16 +10,16 @@ import { sfx } from "@/lib/sound";
 import {
   autoNest,
   commitNest,
-  fitsWithoutNewSheet,
   largeKey,
   makeSheet,
+  sealCut,
   type NestPiece,
   type ShellLedger,
   type ShellPlan,
   type ShellPlacement,
   type ShellStock,
 } from "@/lib/shellNest";
-import { useSave } from "@/lib/store";
+import { MACHINE_CUT_COST, useSave } from "@/lib/store";
 import LessonGate, { GiftLessons } from "./LessonGate";
 import NestStep, { motifPolygons, needsLargeSheet } from "./NestStep";
 
@@ -67,6 +67,7 @@ export default function RecutPanel({
   onMode,
   onDraft,
   onJoin,
+  onMachine,
   onCommit,
   onShop,
   onPause,
@@ -81,17 +82,26 @@ export default function RecutPanel({
   onMode: (mode: RecutSession["mode"]) => void;
   onDraft: (plan: ShellPlan) => void;
   onJoin?: () => void;
+  onMachine?: (plan: ShellPlan) => boolean;
   onCommit: (plan: ShellPlan) => { ok: true } | { ok: false; missing: PearlId };
   onShop?: () => void;
   onPause?: () => void;
 }) {
   const lang = useSave((s) => s.lang);
+  const money = useSave(s => s.money);
+  const [machineFailed, setMachineFailed] = useState(false);
   const pearl = piecePearl(piece, design);
   const openStock = (stock[pearl] ?? 0) + (stock[largeKey(pearl)] ?? 0);
-  const fits = fitsWithoutNewSheet(nestOf(piece, design), ledger.sheets, polygonsOf);
+  // Keep the broken footprint occupied even when the player could still choose to join it.
+  const replacement = useMemo(
+    () => suggestLayout("auto", piece, design, sealCut(ledger, piece.id), stock),
+    [piece, design, ledger, stock],
+  );
+  const hasMaterial = !!replacement?.placements.length;
+  const fits = hasMaterial && replacement.sheets.length === 0;
   const canOpenSheet = (stock[largeKey(pearl)] ?? 0) > 0 ||
     ((stock[pearl] ?? 0) > 0 && !needsLargeSheet(piece, pearl));
-  const blocked = !fits && !canOpenSheet;
+  const blocked = !hasMaterial;
   const reusable = pending.condition === "reusable-broken";
   const seed = useRef<{ key: string; plan?: ShellPlan }>({ key: "", plan: undefined });
   const nestMode = mode === "manual" || mode === "auto" || mode === "fresh" ? mode : null;
@@ -133,6 +143,7 @@ export default function RecutPanel({
   }
 
   const recoveryLesson = reusable && onJoin ? "join"
+    : onMachine && hasMaterial && money >= MACHINE_CUT_COST ? "machineRecut"
     : fits ? "recut" : canOpenSheet ? "freshCut" : onShop ? "restock" : "pauseCut";
   return (
     <LessonGate showOutsideTutorial untilComplete lesson={recoveryLesson}>
@@ -156,6 +167,25 @@ export default function RecutPanel({
         >
           {t(lang, "cut.recutJoin")}
         </Btn>
+      )}
+      {onMachine && (
+        <div className="flex flex-col gap-1">
+          <Btn
+            variant="pink"
+            data-lesson="machineRecut"
+            disabled={blocked || money < MACHINE_CUT_COST}
+            onClick={() => {
+              if (replacement) setMachineFailed(!onMachine(replacement));
+            }}
+          >
+            <span>
+              {t(lang, "cut.recutMachine", { n: MACHINE_CUT_COST })}
+              {hasMaterial && !fits && <small className="block">{t(lang, "cut.machineSheet")}</small>}
+            </span>
+          </Btn>
+          {money < MACHINE_CUT_COST && <p className="panel py-1 text-center text-sm">{t(lang, "cut.machineFunds", { n: money })}</p>}
+          {machineFailed && <p role="alert" className="panel py-1 text-sm">{t(lang, "cut.machineUnavailable")}</p>}
+        </div>
       )}
       <Btn variant="gold" disabled={!fits} onClick={() => (sfx.click(), onMode("manual"))}>
         {t(lang, "cut.recutLeftover")}

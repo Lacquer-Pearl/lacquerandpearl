@@ -1,6 +1,6 @@
 "use client";
 
-import { useContext, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { MotifMasks, NacreDefs, NacrePiece, PieceGraphics, SheenGradient, motifMask } from "@/components/Artwork";
 import { TOOL_TIP, ToolGraphic, WorkPoint } from "@/components/Tools";
 import { Btn, Meter } from "@/components/ui";
@@ -53,6 +53,7 @@ export default function CutStep({
   onSession,
   onSeal,
   onCommitPlan,
+  onMachineRecut,
   onShop,
   onPause,
 }: {
@@ -68,6 +69,7 @@ export default function CutStep({
   onSession?: (session: RecutSession | null) => void;
   onSeal?: (pieceId: string) => void;
   onCommitPlan?: (plan: ShellPlan, pieceId: string) => { ok: true } | { ok: false; missing: PearlId };
+  onMachineRecut?: (plan: ShellPlan, session: RecutSession) => boolean;
   onShop?: () => void;
   onPause?: () => void;
 }) {
@@ -90,9 +92,9 @@ export default function CutStep({
   const [choice, setChoice] = useState<Method | null>(null);
   const [jobIdx, setJobIdx] = useState(Math.max(0, firstUncut));
   const [hold, setHold] = useState<PieceCutResult | null>(boot?.pending ?? null);
-  const [phase, setPhase] = useState<"saw" | "choose" | "nest">(() => {
+  const [phase, setPhase] = useState<"saw" | "choose" | "nest" | "machine">(() => {
     if (!boot) return "saw";
-    if (boot.mode === "saw" || boot.mode === "choose") return boot.mode;
+    if (boot.mode === "saw" || boot.mode === "choose" || boot.mode === "machine") return boot.mode;
     return "nest";
   });
   const [nestMode, setNestMode] = useState<"manual" | "auto" | "fresh">(
@@ -118,11 +120,11 @@ export default function CutStep({
   }, [jobs.length, onDone, prior]);
 
   const finishJob = useCallback(
-    (score: number, result?: PieceCutResult) => {
+    (score: number, result?: PieceCutResult, batchMotif = !!result) => {
       if (!job || sent.current || results.current.some(cut => cut.pieceId === job.pieceId)) return;
-      // Only the fretsaw supplies a cut result. Strip cutting and paid machining stay per piece.
+      // A fretsaw cut prepares matching motifs. A machine fee covers a single piece.
       const completedIds = new Set(results.current.map(cut => cut.pieceId));
-      const batch = result ? jobs.filter(item => item.motif === job.motif) : [job];
+      const batch = batchMotif ? jobs.filter(item => item.motif === job.motif) : [job];
       for (const item of batch) {
         if (completedIds.has(item.pieceId)) continue;
         const cut = item.pieceId === job.pieceId && result
@@ -219,6 +221,18 @@ export default function CutStep({
 
   if (jobs.length > 0 && prior.length >= jobs.length) return null;
 
+  if (hold && phase === "machine") {
+    return <AutoRun onDone={score => {
+      const result = nextCutAttempt(hold, intactResult(job.pieceId, job.motif, score), extraRef.current);
+      extraRef.current = 0;
+      finishJob(result.cutScore, result, false);
+      holdRef.current = null;
+      setHold(null);
+      setChoice(null);
+      setPhase("saw");
+      publish(null);
+    }} />;
+  }
   const recutPiece = hold ? design.pieces.find((item) => item.id === hold.pieceId) : undefined;
   if (hold && phase !== "saw" && recutPiece) {
     return (
@@ -281,6 +295,18 @@ export default function CutStep({
             : undefined
         }
         onCommit={commitRecut}
+        onMachine={onMachineRecut && (plan => {
+          const openSheets = extraRef.current + plan.sheets.length;
+          const started = onMachineRecut(plan, {
+            pieceId: hold.pieceId, pending: hold, mode: "machine", sealed: true, openSheets,
+          });
+          if (started) {
+            extraRef.current = openSheets;
+            setPhase("machine");
+            sfx.coin();
+          }
+          return started;
+        })}
         onShop={onShop}
         onPause={onPause}
       />
@@ -1271,25 +1297,27 @@ function AutoStep({ onDone, onAbort }: { onDone: (s: number) => void; onAbort: (
 function AutoRun({ onDone }: { onDone: (s: number) => void }) {
   const lang = useSave((s) => s.lang);
   const [p, setP] = useState(0);
+  const complete = useEffectEvent(() => onDone(66));
   useEffect(() => {
     startLoop("saw");
     loopLevel(0.4);
+    let progress = 0;
+    let finish: ReturnType<typeof setTimeout> | undefined;
     const id = setInterval(() => {
-      setP((v) => {
-        const n = v + 4;
-        if (n >= 100) {
-          clearInterval(id);
-          stopLoop();
-          setTimeout(() => onDone(66), 200);
-        }
-        return n;
-      });
+      progress += 4;
+      setP(progress);
+      if (progress >= 100) {
+        clearInterval(id);
+        stopLoop();
+        finish = setTimeout(() => complete(), 200);
+      }
     }, 60);
     return () => {
       clearInterval(id);
+      clearTimeout(finish);
       stopLoop();
     };
-  }, [onDone]);
+  }, []);
   return (
     <BenchLayout
       tools={<>
