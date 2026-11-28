@@ -10,7 +10,7 @@ import { useSave } from "@/lib/store";
 import PaintCanvas, { type PaintConfig, type PaintStats } from "./PaintCanvas";
 import LessonGate, { type Lesson } from "./LessonGate";
 import BenchLayout from "./BenchLayout";
-import { QualityReading, StepHeader, TutorialStage, WorkProgress } from "./common";
+import { StepHeader, TutorialStage, WorkProgress } from "./common";
 
 export interface PaintStepDef {
   title: string;
@@ -51,7 +51,6 @@ export default function PaintStep({
   const [ink, setInk] = useState(0);
   const [dipping, setDipping] = useState(false);
   const ready = stats.touched >= def.minTouched;
-  const currentScore = Math.max(0, Math.min(100, Math.round(def.score(stats))));
   const usesInk = !!def.config.inkDecay;
   const showMap = def.config.mode !== "stamp";
 
@@ -75,7 +74,7 @@ export default function PaintStep({
   };
 
   return (
-    <LessonGate lookFirst={stage === "lacquer" ? "quality" : undefined} untilComplete lesson={paintLesson}>
+    <LessonGate untilComplete lesson={paintLesson}>
       <BenchLayout
         tools={<>
           <StepHeader title={def.title} icon={def.icon}>
@@ -116,7 +115,6 @@ export default function PaintStep({
         </>}
         progress={<>
           <div className="panel flex flex-col gap-2 py-3">
-            <QualityReading score={currentScore} />
             {showMap && (
               <div className="paint-quality-legend" aria-hidden="true">
                 <span className="paint-quality-swatch thin">{t(lang, "paint.legendThin")}</span>
@@ -168,10 +166,11 @@ export default function PaintStep({
             disabled={!ready || done}
             onClick={() => {
               setDone(true);
-              onDone(currentScore, stats);
+              const score = Math.max(0, Math.min(100, Math.round(def.score(stats))));
+              onDone(score, stats);
             }}
           >
-            {ready ? (lang === "ko" ? `이 상태로 마치기 · ${currentScore}점` : `Finish at ${currentScore} points`) : t(lang, "common.doneMore")}
+            {t(lang, ready ? "craft.finishStep" : "common.doneMore")}
           </Btn>
         </>}
       >

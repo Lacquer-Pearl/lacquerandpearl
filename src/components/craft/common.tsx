@@ -12,25 +12,17 @@ import { t } from "@/lib/i18n";
 export const TutorialStage = createContext("");
 
 const stageGoals: Record<string, [string, string]> = {
-  design: ["주문한 문양 수와 옻칠·자개 색을 맞추고 조각을 균형 있게 놓으세요. 주문 문양이 도안 점수 100점 중 55점을 차지해요.", "Match the motif counts, lacquer and shell, and balance the layout. Requested motifs are worth 55 of the 100 design points."],
-  cloth: ["목표: 끝에서 끝으로 곧게 끌어 빈틈 없이 덮기. 주름·두꺼운 겹침은 감점, ‘떼기’로 수정해요.", "Drag straight from edge to edge, leaving no bare wood. Wrinkles and thick overlaps lose points; undo to fix them."],
-  lacquer: ["목표: ‘고르게 칠한 면적’을 늘리고 ‘흘러내린 곳’은 0%에 가깝게. 비치는 곳만 얇게 덧칠하고, 붓이 마르면 다시 적셔요.", "Grow the evenly coated area and keep drips near 0%. Recoat thin patches lightly; refill a dry brush."],
-  dry: ["목표: 건조 내내 습도 70~85%, 온도 20~30℃ 유지. 두 바늘이 함께 범위 안에 있었던 시간으로 평가해요.", "Keep humidity at 70–85% and temperature at 20–30°C throughout drying. Your score depends on time with both in range."],
-  cut: ["목표: 줄음질은 금빛 선을 정확히 따라가고 힘이 쌓이면 쉬세요. 파손·선 이탈은 감점. 끊음질은 표시와 칼날을 맞춰요. 기계 가공은 66점이에요.", "Trace the gold line accurately and rest when stress builds. Breaks and stray cuts lose points. For strip cutting, align marks with the blade. Machining gives 66 points."],
-  attach: ["목표: 아교가 마르기 전에 점선 중심에 정확히 포개기. 중심에서 멀거나 아교가 마를수록 감점돼요.", "Center each piece on its outline before the glue dries. Offset placement and dry glue reduce the score."],
-  iron: ["목표: ‘고르게 다린 면적’을 늘리고 ‘눌은 자국’은 0%에 가깝게. 인두의 ‘잘 붙음’ 표시에서 손을 떼고 덜 다린 곳으로 옮겨요.", "Grow the evenly ironed area and keep scorch marks near 0%. Lift at the bonded indicator and move to a loose patch."],
-  peel: ["목표: 먼저 물을 적신 뒤 속도계를 낮게 유지하며 떼세요. ‘들뜬 자개’ 0개면 100점, 한 번 들뜰 때마다 16점 감점이에요.", "Wet the paper first, then peel with a low speed reading. No lifted shell gives 100 points; each lift costs 16 points."],
-  fill: ["목표: ‘메운 면적’을 늘리고 ‘뭉친 곳’은 0%에 가깝게. 덜 메운 곳에 얇게 덧칠하고 이미 메운 곳은 지나치세요.", "Grow the filled area and keep clumps near 0%. Add thin coats to unfilled patches and leave finished areas alone."],
-  sand: ["목표: ‘알맞게 갈아낸 면적’을 늘리고 ‘너무 갈아낸 곳’은 0%에 가깝게. 칠이 남은 곳만 문지르고 빛나는 곳은 멈추세요.", "Grow the correctly polished area and keep over-polishing near 0%. Rub covered patches and stop where the shell shines."],
+  design: ["주문서에 그려진 문양과 개수를 살피고, 옻칠과 자개를 골라 뚜껑 위에 배치하세요.", "Check the motifs and counts on the order. Choose the lacquer and shell, then arrange the pieces on the lid."],
+  cloth: ["나뭇결이 보이는 자리에 다음 삼베를 놓으세요. 주름이 잡히면 마지막 장을 떼고 다시 펼 수 있어요.", "Lay the next strip where the wood grain still shows. If a strip wrinkles, lift the last one and lay it again."],
+  lacquer: ["삼베가 비치는 곳에 옻을 얇게 펴세요. 칠이 고인 자리는 건너뛰세요.", "Brush a thin coat where the hemp shows through. Pass over places where lacquer has pooled."],
+  dry: ["습도는 70~85%, 온도는 20~30℃로 맞추세요. 두 계기의 표시 구간이 기준이에요.", "Keep humidity at 70–85% and temperature at 20–30°C. Look for the marked band on each gauge."],
+  cut: ["줄음질은 금빛 선을 따라가다 힘이 쌓이면 손을 떼고 쉬세요. 끊음질은 띠의 표시가 칼날에 닿을 때 누르세요.", "Follow the gold line with the saw and lift when the stress builds. With the knife, tap when a mark reaches the blade."],
+  attach: ["아교가 촉촉할 때 조각을 옮겨 점선 윤곽에 포개세요.", "While the glue is wet, lay each piece over its dashed outline."],
+  iron: ["종이 아래 자개를 누르다가 ‘잘 붙음’이 보이면 인두를 들어 옆자리로 옮기세요.", "Press the shell through the paper. When the bond indicator shows it has set, lift the iron and move to the next spot."],
+  peel: ["종이를 적시고 위쪽 가장자리부터 천천히 떼세요. 속도가 표시 구간을 넘으면 자개가 함께 들릴 수 있어요.", "Wet the paper and peel slowly from the top edge. Going past the marked speed can lift the shell with it."],
+  fill: ["조각 사이로 틈이 보이면 붓끝으로 옻을 얇게 펴세요. 메워진 곳은 그대로 두세요.", "Brush a little lacquer into gaps between pieces. Leave filled gaps alone."],
+  sand: ["칠 아래 자개가 비칠 때까지 살살 문지르세요. 빛이 돌아온 곳에서 숫돌을 들고 다음 자리로 옮기세요.", "Rub gently until the shell shows through the lacquer. When it catches the light, lift the stone and move on."],
 };
-
-export function QualityReading({ score }: { score: number }) {
-  const ko = useSave(s => s.lang === "ko");
-  return <p data-reading="quality" className="text-sm leading-relaxed text-[var(--brown)]">
-    <b>{ko ? "현재 예상 점수" : "Current score"} · {score} / 100</b>
-    <span className="ml-2 text-xs">{ko ? "연습 목표 80점" : "Practice target: 80"}</span>
-  </p>;
-}
 
 export const MASTER: CustomerDef = {
   name: "옻골 스승님",
@@ -102,7 +94,7 @@ export function StepHeader({
   const guided = !gift && firstWork;
   const learned = useSave(s => s.learned.includes(stage));
   const goal = stage === "design" && !commission
-    ? ["자유 도안은 조각 6개, 서로 다른 문양 3종과 균형 있는 배치가 만점 목표예요.", "Aim for six pieces, three different motifs and a balanced layout for full design marks."]
+    ? ["마음에 드는 문양을 하나 놓고, 뚜껑에 남은 여백을 보며 다음 조각의 자리를 정하세요.", "Place a motif you like, then look at the space around it to decide where the next piece belongs."]
     : stageGoals[stage];
   return (
     <div className="bench-step-header flex flex-col gap-2">

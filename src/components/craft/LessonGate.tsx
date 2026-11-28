@@ -6,9 +6,8 @@ import { t } from "@/lib/i18n";
 import { useSave } from "@/lib/store";
 
 const observationLines = {
-  order: ["이 주문서를 먼저 보렴. 흑칠함에 흰 자개 나비 한 마리가 필요하단다. 문양을 놓으면 주문서에 채운 수가 표시돼.", "Read the order first. You need one white shell butterfly on a black lacquer box. The motif count updates as you place it."],
-  quality: ["여기는 지금 손을 떼면 받을 공정 점수란다. 최소 작업량을 채우면 마칠 수 있어. 점수를 더 올리고 싶으면 아래 지표에서 손볼 곳을 찾아보렴.", "This is the score you would earn for this step. Once you reach the minimum coverage, you can finish or use the readings below to improve your work."],
-  climate: ["두 계기의 표시 구간을 보렴. 습도 70~85%, 온도 20~30℃에 함께 머문 시간이 점수가 된단다. 먼저 네 가지 조작을 연습해 보자.", "Find the marked bands on both gauges. Time spent at 70–85% humidity and 20–30°C together earns points. Try the four controls before drying starts."],
+  order: ["네 친구가 좋아하는 여름 나비를 기억하니? 오늘 만들 선물이 여기 적혀 있구나. 흑칠함 위에 흰 자개 나비 한 마리를 놓아 보자.", "Remember the summer butterflies your friend loves? Here’s the gift you planned. Let’s place one white shell butterfly on a black lacquer box."],
+  climate: ["두 계기의 표시 구간을 보렴. 옻이 고르게 굳으려면 습도는 70~85%, 온도는 20~30℃가 좋단다. 먼저 네 가지 조작을 연습해 보자.", "Find the marked bands on both gauges. Keep the cabinet at 70–85% humidity and 20–30°C so the lacquer cures evenly. Try the four controls before drying starts."],
   glue: ["이 막대는 아교가 얼마나 촉촉한지 보여 준단다. 넉넉히 남았을 때 조각의 중심을 점선에 맞추렴.", "This bar shows how wet the glue is. Center each piece on its outline while the bar is still full."],
   speed: ["속도계의 표시 구간을 보렴. 종이를 내릴 때 이 범위를 넘으면 자개가 들뜰 수 있어. 들뜬 횟수도 여기에 표시된단다.", "Look at the marked band on the speed gauge. Peeling faster can lift the shell. The counter here shows how many lifts you have."],
 } as const;
@@ -66,7 +65,7 @@ export const LessonPaused = createContext(false);
 // Controls keep their original handlers. Only a completed click dismisses a button cue;
 // a canvas gesture must continue to receive the same pointer after its first press.
 const targets: Record<Lesson, string> = {
-  order: ".design-order-bar", quality: "[data-reading=quality]", climate: "[data-reading=climate]",
+  order: ".design-order-bar", climate: "[data-reading=climate]",
   glue: "[data-reading=glue]", speed: "[data-reading=speed]",
   motifs: "[data-lesson=motifs]", butterfly: "[data-lesson=butterfly]", placeButterfly: "[data-lesson=placeButterfly]",
   art: "[data-lesson=art]", openSheet: "[data-lesson=openSheet]", buySheet: "[data-lesson=buySheet]",

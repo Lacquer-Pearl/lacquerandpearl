@@ -10,7 +10,7 @@ import { loopLevel, sfx, startLoop, stopLoop } from "@/lib/sound";
 import { useSave } from "@/lib/store";
 import LessonGate from "./LessonGate";
 import BenchLayout from "./BenchLayout";
-import { QualityReading, StepHeader, WorkProgress } from "./common";
+import { StepHeader, WorkProgress } from "./common";
 import { claimCraftPointer, isForeignCraftPointer, releaseCraftPointer, useBlockCraftScroll } from "./craftTouch";
 
 const N = 50;
@@ -151,10 +151,8 @@ export default function ClothStep({ design, onDone }: { design: Design; onDone: 
     else sfx.place();
   };
 
-  const currentScore = Math.round(Math.max(0, Math.min(100, stats.good * 108 - stats.thick * 60 - stats.wrinkle * 30)));
-
   return (
-    <LessonGate lookFirst="quality" untilComplete lesson={!strips.length ? "cloth" : undefined}><BenchLayout
+    <LessonGate untilComplete lesson={!strips.length ? "cloth" : undefined}><BenchLayout
       tools={<>
         <StepHeader title={t(lang, "cloth.title")} icon="hemp">
           {tNode(lang, "cloth.tip", { b: <b>{t(lang, "cloth.tipB")}</b> })}
@@ -162,7 +160,6 @@ export default function ClothStep({ design, onDone }: { design: Design; onDone: 
       </>}
       progress={<>
         <div className="panel flex flex-col gap-2 py-3">
-          <QualityReading score={currentScore} />
           <WorkProgress value={stats.covered} target={minCovered} color="var(--mint-deep)" label={t(lang, "cloth.good")} />
           <Meter
             value={Math.min(1, stats.wrinkle + stats.thick * 2)}
@@ -193,10 +190,11 @@ export default function ClothStep({ design, onDone }: { design: Design; onDone: 
                 angle: Math.round(strip.a * 180 / Math.PI),
                 strength: strip.wrinkle,
               }))).filter(p => p.x >= 0 && p.y >= 0 && p.x <= 300 && p.y <= 300);
-              onDone(currentScore, creases.slice(0, 64));
+              const score = Math.round(Math.max(0, Math.min(100, stats.good * 108 - stats.thick * 60 - stats.wrinkle * 30)));
+              onDone(score, creases.slice(0, 64));
             }}
           >
-            {ready ? (lang === "ko" ? `이 상태로 마치기 · ${currentScore}점` : `Finish at ${currentScore} points`) : t(lang, "common.doneMore")}
+            {t(lang, ready ? "craft.finishStep" : "common.doneMore")}
           </Btn>
         </div>
       </>}
