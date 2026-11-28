@@ -26,8 +26,7 @@ export async function saveArtworkImage(svg: SVGSVGElement, title: string, subtit
   }));
   const xml = new XMLSerializer().serializeToString(clone);
   const url = URL.createObjectURL(new Blob([xml], { type: "image/svg+xml;charset=utf-8" }));
-  const img = await loadImage(url);
-  URL.revokeObjectURL(url);
+  const img = await loadImage(url).finally(() => URL.revokeObjectURL(url));
 
   const W = 900;
   const H = 1100;
@@ -66,15 +65,17 @@ export async function saveArtworkImage(svg: SVGSVGElement, title: string, subtit
   ctx.font = `30px ${font}`;
   ctx.fillText("Lacquer & Pearl · 나전칠기 장인", W / 2, 1035);
 
-  const blob: Blob = await new Promise((res) => canvas.toBlob((b) => res(b!), "image/png"));
+  const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) =>
+    b ? resolve(b) : reject(new Error("Could not export artwork image")), "image/png"));
   const file = new File([blob], `lacquer-pearl-${Date.now()}.png`, { type: "image/png" });
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
   if (offerShare && nav.canShare?.({ files: [file] })) {
     try {
       await nav.share({ files: [file], title: "Lacquer & Pearl", text: `${title} — 내가 만든 나전칠기 ✨` });
       return "shared";
-    } catch {
-      /* 사용자가 공유를 취소하면 다운로드로 넘어갑니다 */
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") return "cancelled";
+      /* 공유를 지원하지 않거나 실패하면 다운로드로 대체합니다. */
     }
   }
   const a = document.createElement("a");

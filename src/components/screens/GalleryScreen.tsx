@@ -96,6 +96,7 @@ function ArtDetail({ art, onClose }: { art: ArtworkT; onClose: () => void }) {
   const toggleInterest = useSave((s) => s.toggleInterest);
   const lang = useSave((s) => s.lang);
   const [msg, setMsg] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const g = GRADE_INFO[art.grade];
   const title = localizedTitle(lang, art);
   const label = gradeLabel(lang, art.grade);
@@ -120,14 +121,23 @@ function ArtDetail({ art, onClose }: { art: ArtworkT; onClose: () => void }) {
         <div className="grid grid-cols-2 gap-2">
           <Btn
             variant="lavender"
+            disabled={saving}
             onClick={async () => {
               if (!svgRef.current) return;
-              const r = await saveArtworkImage(
-                svgRef.current,
-                title,
-                `${art.grade} ${label} · ${art.total}${lang === "ko" ? "점" : " pts"}`,
-              );
-              setMsg(t(lang, r === "shared" ? "gallery.shared" : "gallery.saved"));
+              setSaving(true);
+              setMsg(null);
+              try {
+                const r = await saveArtworkImage(
+                  svgRef.current,
+                  title,
+                  `${art.grade} ${label} · ${art.total}${lang === "ko" ? "점" : " pts"}`,
+                );
+                if (r !== "cancelled") setMsg(t(lang, r === "shared" ? "gallery.shared" : "gallery.saved"));
+              } catch {
+                setMsg(lang === "ko" ? "저장에 실패했어요. 다시 시도해 주세요." : "Could not save. Please try again.");
+              } finally {
+                setSaving(false);
+              }
             }}
           >
             <UiIcon id="frame" className="ui-icon-sm" /> {t(lang, "gallery.share")}
