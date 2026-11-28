@@ -120,7 +120,7 @@ export default function DryStep({ design, onDone }: { design: Design; onDone: (s
   const inside = phase === "inside";
 
   return (
-    <LessonGate untilComplete lesson={phase === "open" ? "dry" : inside && cue ? (["humidify", "vent", "heat", "cool"] as const)[practice] : undefined}>
+    <LessonGate lookFirst={inside && cue ? "climate" : undefined} untilComplete lesson={phase === "open" ? "dry" : inside && cue ? (["humidify", "vent", "heat", "cool"] as const)[practice] : undefined}>
       <BenchLayout
         tools={<>
           <StepHeader title={tr(lang, "dry.title")} icon="torch">
@@ -158,7 +158,7 @@ export default function DryStep({ design, onDone }: { design: Design; onDone: (s
         </>}
         progress={<>
           {inside ? (
-            <div className="panel flex flex-col gap-3 py-3">
+            <div data-reading="climate" className="panel flex flex-col gap-3 py-3">
               <Meter
                 value={(h - 20) / 80}
                 zone={[(H_ZONE[0] - 20) / 80, (H_ZONE[1] - 20) / 80]}

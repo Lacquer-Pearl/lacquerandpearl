@@ -293,7 +293,7 @@ export default function AttachStep({
                   ? t(lang, "attach.piece", { name: motifName(lang, piece.motif), n: current + 1, max: tasks.length })
                   : t(lang, "attach.all")}
             </div>
-            <Meter value={glue} color={glue > 0.4 ? "var(--gold)" : "var(--red)"} />
+            <div data-reading="glue"><Meter value={glue} label={lang === "ko" ? "남은 아교" : "Wet glue remaining"} color={glue > 0.4 ? "var(--gold)" : "var(--red)"} /></div>
             {fragmentTask && placing && (
               <div className="mt-1 flex gap-1">
                 <Btn variant="cream" size="sm" onClick={() => setSpin((value) => turnPiece(value, -1))}>

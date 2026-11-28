@@ -132,6 +132,9 @@ export default function ResultScreen() {
         <div className="panel result-appraisal">
           <h2 ref={reviewHeading} tabIndex={-1}>{t(lang, "result.gradeLabel")}</h2>
           <p><strong>{art.grade}</strong> {label} · {art.total}{pts}</p>
+          <p className="text-sm">{ko
+            ? `S 90점 · A 78점 · B 62점 · C 45점 이상. ${art.commissionId ? "주문 일치도 40% + 제작 솜씨 60%" : "디자인 25% + 제작 솜씨 75%"}로 평가해요.`
+            : `S ≥90 · A ≥78 · B ≥62 · C ≥45. ${art.commissionId ? "40% order match + 60% craftsmanship" : "25% design + 75% craftsmanship"}.`}</p>
         </div>
         {(gift || visitor) && <Btn variant="gold" onClick={() => go("board")}>{gift
           ? (ko ? "친구에게 선물 건네기" : "Give your friend the gift")

@@ -72,7 +72,7 @@ export default function PeelStep({ design, onDone }: { design: Design; onDone: (
   const top = progress * 300;
 
   return (
-    <LessonGate untilComplete lesson={!wet ? "peel" : progress === 0 ? "wet" : undefined}>
+    <LessonGate lookFirst="speed" untilComplete lesson={!wet ? "peel" : progress === 0 ? "wet" : undefined}>
       <BenchLayout
         tools={<>
           <StepHeader title={t(lang, "peel.title")} icon="hanji">
@@ -106,7 +106,7 @@ export default function PeelStep({ design, onDone }: { design: Design; onDone: (
                 </>
               }
             />
-            <Meter
+            <div data-reading="speed"><Meter
               value={Math.min(1, speed / (limit * 1.4))}
               zone={[0, 1 / 1.4]}
               target={1 / 1.4}
@@ -117,7 +117,7 @@ export default function PeelStep({ design, onDone }: { design: Design; onDone: (
                   <span>{t(lang, "peel.lifts", { n: lifts })}</span>
                 </>
               }
-            />
+            /></div>
           </div>
         </>}
       >

@@ -435,7 +435,7 @@ export default function DesignStep({
           </div>
         )}
         {(Object.entries(commission.motifs) as [MotifId, number][]).map(([m, n]) => (
-          <div key={m} className={`design-order-line ${(counts[m] ?? 0) === n ? "is-met" : ""}`}>
+          <div key={m} className={`design-order-line ${(counts[m] ?? 0) >= n ? "is-met" : ""}`}>
             <MotifIcon motif={m} className="design-order-motif" />
             <span>
               {motifName(lang, m)}{" "}
@@ -515,7 +515,7 @@ export default function DesignStep({
     designLesson = confirmReplacement ? "replaceWork" : short || missing.length ? "buyMaterial" : "review";
   }
   return (
-    <LessonGate lesson={designLesson} untilComplete>
+    <LessonGate lookFirst={view === "art" ? "order" : undefined} lesson={designLesson} untilComplete>
       {view === "shell" ? (
         <NestStep
           embedded

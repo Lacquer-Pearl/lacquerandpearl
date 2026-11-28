@@ -2111,6 +2111,7 @@ button.step-dot:focus-visible {
 .master-lesson { display: flex; align-items: flex-end; gap: 12px; padding: 10px 14px 10px 6px; background: #f4ead8; color: #3d3028; border-radius: 6px; }
 .master-lesson img { width: clamp(64px, 12vw, 92px); max-height: 108px; object-fit: contain; object-position: bottom; align-self: center; }
 .master-lesson p { line-height: 1.55; align-self: center; }
+.craft-quality-goal { padding: 8px 10px; border-radius: 6px; background: #f3e8d4; color: #382a20; font-size: 13px; line-height: 1.5; }
 @media (max-width: 600px) {
   .story-figure img { left: -3%; width: 96%; }
   .story-scene[data-chapter="visitor"] .story-figure img { right: -3%; }
@@ -2265,7 +2266,8 @@ body:has(.tool-drawer[open]) { overflow: hidden; }
 .work-hint-note.folded :is(img, div) { display: none; }
 .work-hint-note strong { color: #f0cf95; font-size: .88rem; }
 .work-hint-note p { color: #fff7e7; font-size: .97rem; line-height: 1.5; margin-top: 2px; word-break: keep-all; }
-.work-hint-note button { pointer-events: auto; position: absolute; top: 0; right: 0; width: 32px; height: 34px; font-size: 20px; }
+.work-hint-note .reading-next { pointer-events: auto; margin-top: 8px; min-height: 44px; padding: 0 16px; border-radius: 8px; background: #f0cf95; color: #30271f; font-weight: bold; }
+.work-hint-note [data-close-guide] { pointer-events: auto; position: absolute; top: 0; right: 0; width: 32px; height: 34px; font-size: 20px; }
 @media (max-height: 500px) {
   .work-hint-note { width: min(300px,calc(100vw - 24px)); }
   .work-hint-note img { width: 18%; }

@@ -5,7 +5,18 @@ import { createPortal } from "react-dom";
 import { t } from "@/lib/i18n";
 import { useSave } from "@/lib/store";
 
+const observationLines = {
+  order: ["이 주문서를 먼저 보렴. 흑칠함에 흰 자개 나비 한 마리가 필요하단다. 문양을 놓으면 주문서에 채운 수가 표시돼.", "Read the order first. You need one white shell butterfly on a black lacquer box. The motif count updates as you place it."],
+  quality: ["여기는 지금 손을 떼면 받을 공정 점수란다. 최소 작업량을 채우면 마칠 수 있어. 점수를 더 올리고 싶으면 아래 지표에서 손볼 곳을 찾아보렴.", "This is the score you would earn for this step. Once you reach the minimum coverage, you can finish or use the readings below to improve your work."],
+  climate: ["두 계기의 표시 구간을 보렴. 습도 70~85%, 온도 20~30℃에 함께 머문 시간이 점수가 된단다. 먼저 네 가지 조작을 연습해 보자.", "Find the marked bands on both gauges. Time spent at 70–85% humidity and 20–30°C together earns points. Try the four controls before drying starts."],
+  glue: ["이 막대는 아교가 얼마나 촉촉한지 보여 준단다. 넉넉히 남았을 때 조각의 중심을 점선에 맞추렴.", "This bar shows how wet the glue is. Center each piece on its outline while the bar is still full."],
+  speed: ["속도계의 표시 구간을 보렴. 종이를 내릴 때 이 범위를 넘으면 자개가 들뜰 수 있어. 들뜬 횟수도 여기에 표시된단다.", "Look at the marked band on the speed gauge. Peeling faster can lift the shell. The counter here shows how many lifts you have."],
+} as const;
+
+type Observation = keyof typeof observationLines;
+
 const lines = {
+  ...observationLines,
   motifs: ["친구에게 줄 함에 흰 나비를 놓아 보자. ‘문양’을 눌러 서랍을 열어 보렴.", "Let’s put a white butterfly on your friend’s box. Open the Motifs drawer."],
   butterfly: ["여기 날개를 편 나비가 보이니? 이 문양을 골라 보렴.", "See the butterfly with its wings spread? Choose that motif."],
   placeButterfly: ["친구가 뚜껑을 열 때 나비를 어디서 만나면 좋을까? 검은 뚜껑 위, 마음에 드는 자리를 짚어 보렴.", "Where should your friend see the butterfly when they open the lid? Touch the spot you like on the black lid."],
@@ -55,6 +66,8 @@ export const LessonPaused = createContext(false);
 // Controls keep their original handlers. Only a completed click dismisses a button cue;
 // a canvas gesture must continue to receive the same pointer after its first press.
 const targets: Record<Lesson, string> = {
+  order: ".design-order-bar", quality: "[data-reading=quality]", climate: "[data-reading=climate]",
+  glue: "[data-reading=glue]", speed: "[data-reading=speed]",
   motifs: "[data-lesson=motifs]", butterfly: "[data-lesson=butterfly]", placeButterfly: "[data-lesson=placeButterfly]",
   art: "[data-lesson=art]", openSheet: "[data-lesson=openSheet]", buySheet: "[data-lesson=buySheet]",
   trayMotif: "[data-lesson=trayMotif]", putOnSheet: "[data-lesson=putOnSheet]", confirmSheet: "[data-lesson=confirmSheet]",
@@ -68,19 +81,21 @@ const targets: Record<Lesson, string> = {
   peel: "[data-lesson=peel]", wet: ".bench-surface .craft-touch-area", fill: ".lacquer-bowl", sand: "[data-paint-canvas]",
 };
 
-export default function LessonGate({ lesson, untilComplete = false, showOutsideTutorial = false, children }: {
-  lesson?: Lesson; untilComplete?: boolean; showOutsideTutorial?: boolean; children: ReactNode;
+export default function LessonGate({ lesson, lookFirst, untilComplete = false, showOutsideTutorial = false, children }: {
+  lesson?: Lesson; lookFirst?: Observation; untilComplete?: boolean; showOutsideTutorial?: boolean; children: ReactNode;
 }) {
   const [read, setRead] = useState<readonly Lesson[]>([]);
   const enabled = useContext(GiftLessons) || showOutsideTutorial;
   const parentPaused = useContext(LessonPaused);
-  const active = enabled && !parentPaused && lesson && (untilComplete || !read.includes(lesson)) ? lesson : undefined;
+  const observation = lookFirst && !read.includes(lookFirst) ? lookFirst : undefined;
+  const action = lesson && (untilComplete || !read.includes(lesson)) ? lesson : undefined;
+  const active = enabled && !parentPaused ? observation ?? action : undefined;
   const dismiss = useCallback(() => {
-    if (lesson) setRead(previous => previous.includes(lesson) ? previous : [...previous, lesson]);
-  }, [lesson]);
+    if (active) setRead(previous => previous.includes(active) ? previous : [...previous, active]);
+  }, [active]);
   return <LessonPaused.Provider value={parentPaused || !!active}>
     {children}
-    {active && <WorkHint key={active} lesson={active} untilComplete={untilComplete} dismiss={dismiss} />}
+    {active && <WorkHint key={active} lesson={active} untilComplete={!observation && untilComplete} dismiss={dismiss} />}
   </LessonPaused.Provider>;
 }
 
@@ -109,6 +124,8 @@ function WorkHint({ lesson, untilComplete, dismiss }: HintProps) {
 function PositionedHint({ target, lesson, untilComplete, dismiss }: HintProps & { target: Element }) {
   const lang = useSave(s => s.lang);
   const [folded, setFolded] = useState(false);
+  const observing = lesson in observationLines;
+  const advance = useRef<HTMLButtonElement>(null);
   const ring = useRef<HTMLDivElement>(null);
   const note = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
@@ -161,12 +178,14 @@ function PositionedHint({ target, lesson, untilComplete, dismiss }: HintProps & 
     const event = target.matches("button, a") ? "click" : "pointerdown";
     const previousDescription = target.getAttribute("aria-describedby");
     target.setAttribute("aria-describedby", [previousDescription, "master-hint-line"].filter(Boolean).join(" "));
-    if (!untilComplete) target.addEventListener(event, dismiss);
+    if (observing) advance.current?.focus({ preventScroll: true });
+    else if (!untilComplete) target.addEventListener(event, dismiss);
 
     const guard = (e: Event) => {
       const el = e.target;
       if (!(el instanceof Element) || target.contains(el) || el.closest(".work-hint, .modal-backdrop, .tool-drawer header")) return;
       if (lesson === "art" && el.closest(".sketch-paper")) return;
+      if (lesson === "cut" && el.closest(".method-card")) return;
       if (target.closest('[data-recut-panel="choose"]')?.contains(el.closest("button"))) return;
       if (!el.closest(".craft-screen .screen-body, .tool-drawer")) return;
       e.stopImmediatePropagation();
@@ -193,15 +212,18 @@ function PositionedHint({ target, lesson, untilComplete, dismiss }: HintProps & 
       window.removeEventListener("pointerdown", guard, true);
       window.removeEventListener("click", guard, true);
     };
-  }, [lesson, target, untilComplete, dismiss]);
+  }, [lesson, target, untilComplete, observing, dismiss]);
   return <div className="work-hint" data-guide={lesson}>
     <div className="work-hint-ring" ref={ring} />
     <aside ref={note} className={`work-hint-note${folded ? " folded" : ""}`} aria-live="polite">
       <img src="/npc/story/master.webp" alt="" />
       <div><strong>{t(lang, "master.name")}</strong>
         <p id="master-hint-line">{lines[lesson][lang === "ko" ? 0 : 1]}</p>
+        {observing && <button ref={advance} type="button" className="reading-next" aria-describedby="master-hint-line" onClick={dismiss}>
+          {lang === "ko" ? "확인했어요" : "Got it"}
+        </button>}
       </div>
-      <button type="button" data-close-guide aria-label={folded ? (lang === "ko" ? "안내 펼치기" : "Show hint") : (lang === "ko" ? "안내 접기" : "Fold hint")} aria-expanded={!folded} onClick={() => setFolded(!folded)}>{folded ? "?" : "×"}</button>
+      {!observing && <button type="button" data-close-guide aria-label={folded ? (lang === "ko" ? "안내 펼치기" : "Show hint") : (lang === "ko" ? "안내 접기" : "Fold hint")} aria-expanded={!folded} onClick={() => setFolded(!folded)}>{folded ? "?" : "×"}</button>}
     </aside>
   </div>;
 }

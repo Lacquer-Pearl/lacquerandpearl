@@ -452,7 +452,7 @@ export default function CraftFlow() {
       )}
 
       <GiftLessons.Provider value={!devSession && commission?.id === GIFT_ID}><TutorialStage.Provider value={step}><div className="screen-body" key={process.env.NODE_ENV === "development" && devSession ? `${step}-${devNonce}` : step}>
-        <LessonGate lesson={step === "attach" ? "attach" : undefined}>
+        <LessonGate lookFirst={step === "attach" ? "glue" : undefined} lesson={step === "attach" ? "attach" : undefined}>
         {step === "design" && (
           <DesignStep
             design={design}
