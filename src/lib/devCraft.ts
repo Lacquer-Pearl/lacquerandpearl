@@ -69,7 +69,9 @@ export function devProgress(stepIdx: number, current?: Design): CraftProgress {
   const index = Math.max(0, Math.min(STEP_ORDER.length - 1, stepIdx));
   const design = devDesign(current);
   const scores: StepScores = {};
-  for (let i = 1; i < index; i++) scores[STEP_ORDER[i] as StepId] = 80;
+  for (const step of STEP_ORDER.slice(0, index)) {
+    if (step !== "design" && step !== "cloth") scores[step] = 80;
+  }
   const attached = index >= STEP_ORDER.indexOf("attach");
   return {
     design,
@@ -120,8 +122,7 @@ export function clearDevProgress() {
 }
 
 /** 본 제작 세이브와 따로 두는 단계 시험을 연다. 저장이 있으면 그 단계에서 잇는다. */
-export function beginDevCraft() {
-  const progress = loadDevProgress() ?? devProgress(1);
+export function beginDevCraft(progress = loadDevProgress() ?? devProgress(1)) {
   const next = writeDevProgress(progress);
   setCraftBoot(next);
   useUI.setState((state) => ({

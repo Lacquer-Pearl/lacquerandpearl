@@ -255,7 +255,10 @@ export default function CraftFlow() {
   const complete = useCallback((finishedDesign: Design = design) => {
     const d: Design = { ...finishedDesign, pieces: placedRef.current.length ? placedRef.current : finishedDesign.pieces };
     const designScore = scoreDesign(d, commission);
-    const craftScore = scoreCraft(scores.current);
+    // An in-progress save from the strip-based stage may still contain a cloth score.
+    const appraisedScores = { ...scores.current };
+    delete appraisedScores.cloth;
+    const craftScore = scoreCraft(appraisedScores);
     const total = Math.round(commission ? designScore * 0.4 + craftScore * 0.6 : designScore * 0.25 + craftScore * 0.75);
     const grade = gradeOf(total);
     const sand = scores.current.sand ?? 60;
@@ -263,7 +266,7 @@ export default function CraftFlow() {
       id: uid(),
       createdAt: Date.now(),
       design: d,
-      scores: { ...scores.current },
+      scores: appraisedScores,
       designScore,
       craftScore,
       total,
@@ -328,6 +331,14 @@ export default function CraftFlow() {
     if (index === stepIdx) setDevNonce((n) => n + 1);
     else setStepIdx(index);
   };
+
+  const onClothDone = useCallback(() => {
+    if (finishedStep.current === "cloth") return;
+    finishedStep.current = "cloth";
+    delete scores.current.cloth;
+    if (!devSession) useSave.getState().learn("cloth");
+    setStepIdx(STEPS.indexOf("lacquer"));
+  }, [devSession]);
 
   const onStepDone = useCallback((score: number, finishedDesign?: Design) => {
     const id = stepRef.current as StepId;
@@ -479,7 +490,7 @@ export default function CraftFlow() {
             }}
           />
         )}
-        {step === "cloth" && <ClothStep design={design} onDone={onStepDone} />}
+        {step === "cloth" && <ClothStep design={design} onDone={onClothDone} />}
         {step === "lacquer" && (
           <PaintStep
             def={defs.lacquer}

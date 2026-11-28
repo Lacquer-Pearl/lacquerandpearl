@@ -25,7 +25,6 @@ const ko: Dict = {
   "paint.toGoal": "최소 작업량까지 {n}%",
   "paint.goalReached": "{n}% · 최소량 충족",
   "craft.finishWhenReady": "이제 다음 공정으로 넘어가도 좋겠구나.",
-  "craft.finishingTip.cloth": "나뭇결이 보이면 그 자리에 한 장 더 놓아 보렴.",
   "craft.finishingTip.lacquer": "삼베 결이 비치는 자리가 있으면 붓끝으로 얇게 덮어 주렴.",
   "craft.finishingTip.iron": "들뜬 자개만 살짝 더 눌러 주렴.",
   "craft.finishingTip.fill": "조각 사이에 빈틈이 남았는지 한 번 살펴보렴.",
@@ -286,13 +285,7 @@ const ko: Dict = {
   "design.allNested": "문양을 모두 자개패에 올렸어요. 확인 후 제작을 시작해요.",
 
   "cloth.title": "백골에 삼베 바르기",
-  "cloth.tip":
-    "나무 틀(백골)에 생칠을 먹이고 {b}를 붙이면 나무가 뒤틀리거나 갈라지지 않는단다. 한쪽 끝을 누른 채 반대쪽으로 쭉 끌어 긴 삼베 조각을 펴 붙이렴. 비뚤게 끌면 주름이 잡힌단다. 여러 장 붙여 빈틈없이 덮어 보렴.",
-  "cloth.tipB": "삼베",
-  "cloth.good": "삼베로 덮은 면적",
-  "cloth.over": "주름·두껍게 겹친 곳",
-  "cloth.count": "삼베 {n}장",
-  "cloth.undo": "↩ 떼기",
+  "cloth.tip": "토회칠 위에 삼베를 한 장 올릴 거란다. 두루마리를 펼치고 가위로 길이를 정해 자르면 생칠이 천에 스며든단다.",
 
   "lacquer.title": "{name} 하기",
   "lacquer.tip":
@@ -663,7 +656,6 @@ const en: Dict = {
   "paint.toGoal": "{n}% to minimum coverage",
   "paint.goalReached": "{n}% · Minimum reached",
   "craft.finishWhenReady": "You can move on when you’re ready.",
-  "craft.finishingTip.cloth": "If you can still see the wood grain, lay another strip there.",
   "craft.finishingTip.lacquer": "If the weave still shows, cover it lightly with the tip of the brush.",
   "craft.finishingTip.iron": "Give any loose shell one more gentle press.",
   "craft.finishingTip.fill": "Take one last look for gaps between the pieces.",
@@ -923,13 +915,7 @@ const en: Dict = {
   "design.allNested": "Every motif is on a sheet. Check and start crafting.",
 
   "cloth.title": "Wrap hemp on the wood",
-  "cloth.tip":
-    "Coat the wooden form and apply {b} so the wood won't warp or crack. Press one end and drag straight across to lay a long strip. Drag crooked and it wrinkles. Lay several strips to cover every gap.",
-  "cloth.tipB": "hemp cloth",
-  "cloth.good": "Area covered with hemp",
-  "cloth.over": "Wrinkles & thick overlaps",
-  "cloth.count": "{n} strips",
-  "cloth.undo": "↩ Peel",
+  "cloth.tip": "One sheet of hemp goes over the ground coat. Unroll it and choose where to cut. The sheet settles onto the base and absorbs the raw lacquer.",
 
   "lacquer.title": "Apply {name}",
   "lacquer.tip":

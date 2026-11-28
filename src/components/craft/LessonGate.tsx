@@ -30,7 +30,9 @@ const lines = {
   replaceWork: ["이 선물 제작을 시작하면 전에 작업하던 작품을 대신하게 된단다. 계속하려면 새 작품 시작을 누르렴.", "Starting this gift will replace your unfinished piece. Choose Start new piece to continue."],
   redip: ["붓끝의 옻이 다했구나. 그릇에 다시 적시고 남은 곳을 칠해 보렴.", "The brush has run dry. Dip it in the bowl again, then cover the remaining surface."],
   review: ["무늬도 재료도 갖췄구나. 함과 쓸 자개를 한 번 살펴보고 제작을 시작하렴.", "The pattern and materials are ready. Look over the box and the shell you’ll use, then begin."],
-  cloth: ["나무 한쪽 끝을 짚고 반대편까지 곧게 끌어 보렴. 손을 떼면 삼베 한 장이 붙는다. 옆으로 자리를 옮겨 빈 곳도 덮어 주거라.", "Press one edge of the wood and drag straight across. Lift to lay one strip of hemp, then cover the bare wood beside it."],
+  cloth: ["왼쪽 두루마리를 잡고 백골 오른쪽 가장자리까지 쭉 펼쳐 보렴.", "Pull the roll from the left across the wood until you reach its right edge."],
+  clothLine: ["가위나 점선을 잡고 오른쪽 금빛 표시까지 옮겨 보렴.", "Slide the scissors or the dashed line across to the gold mark on the right."],
+  clothSnip: ["이만하면 한 장으로 덮이겠구나. 가위 아래 ‘자르기’를 누르렴.", "That will cover the base. Press Cut beneath the scissors."],
   lacquer: ["삼베가 잘 붙었구나. 이제 옻 그릇을 눌러 붓부터 적셔 보렴.", "The hemp is in place. Dip your brush in the lacquer bowl first."],
   brush: ["이제 붓을 작업면에 대고 길게 한 획을 그어 보렴. 옆으로 조금씩 옮겨 고루 칠하고, 붓이 마르면 다시 적시면 된다.", "Draw a long stroke across the surface. Move over a little for each pass, and dip the brush again when it runs dry."],
   dry: ["방금 올린 칠은 따뜻하고 습한 곳에서 굳는단다. 작품을 넣어 두었으니 옻장 문을 닫아 보렴.", "Fresh lacquer cures in warmth and humidity. Your piece is inside the cabinet. Close its doors."],
@@ -73,7 +75,7 @@ const targets: Record<Lesson, string> = {
   trayMotif: "[data-lesson=trayMotif]", putOnSheet: "[data-lesson=putOnSheet]", confirmSheet: "[data-lesson=confirmSheet]",
   review: "[data-lesson=review]", replaceWork: "[data-lesson=replaceWork]", buyMaterial: "[data-lesson=buyMaterial]",
   redip: ".lacquer-bowl",
-  cloth: ".bench-surface svg.craft-touch-area", lacquer: ".lacquer-bowl", brush: "[data-paint-canvas]",
+  cloth: "[data-lesson=cloth]", clothLine: "[data-lesson=clothLine]", clothSnip: "[data-lesson=clothSnip]", lacquer: ".lacquer-bowl", brush: "[data-paint-canvas]",
   dry: "[data-lesson=dry]", humidify: "[data-lesson=humidify]", vent: "[data-lesson=vent]",
   heat: "[data-lesson=heat]", cool: "[data-lesson=cool]", cut: "[data-lesson=cut]", jul: ".saw-board", resumeCut: ".saw-board",
   join: "[data-lesson=join]", recut: "[data-lesson=recut]", freshCut: "[data-lesson=freshCut]", pauseCut: "[data-lesson=pauseCut]", restock: "[data-lesson=restock]", newGlue: "[data-lesson=newGlue]",
@@ -184,6 +186,7 @@ function PositionedHint({ target, lesson, reading, untilComplete, dismiss }: Hin
     const guard = (e: Event) => {
       const el = e.target;
       if (!(el instanceof Element) || target.contains(el) || el.closest(".work-hint, .modal-backdrop, .tool-drawer header")) return;
+      if (lesson === "clothSnip" && el.closest("[data-lesson=clothLine]")) return;
       if (lesson === "art" && el.closest(".sketch-paper")) return;
       if (lesson === "cut" && el.closest(".method-card")) return;
       if (target.closest('[data-recut-panel="choose"]')?.contains(el.closest("button"))) return;

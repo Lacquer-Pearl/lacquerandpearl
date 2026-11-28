@@ -62,7 +62,9 @@ export default function Game() {
       process.env.NODE_ENV === "development" &&
       ["cutdebug", "breakdebug", "nestdebug", "recutdebug", "paintdebug"].some((key) => lab.get(key) === "1");
     void Promise.resolve(useSave.persist.rehydrate()).then(() => {
-      if (!debugLab) useSave.getState().ensureCommissions();
+      if (process.env.NODE_ENV === "development" && lab.get("clothdebug") === "1") {
+        void import("@/lib/devCraft").then(({ beginDevCraft, devProgress }) => beginDevCraft(devProgress(1)));
+      } else if (!debugLab) useSave.getState().ensureCommissions();
       setReady(true);
     });
     const handles: Promise<PluginListenerHandle>[] = [];

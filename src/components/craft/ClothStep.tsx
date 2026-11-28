@@ -1,277 +1,169 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import Artwork from "@/components/Artwork";
-import { Btn, Meter } from "@/components/ui";
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import Artwork, { HempWeave } from "@/components/Artwork";
 import { SHAPES } from "@/lib/data";
 import type { Design } from "@/lib/game";
-import { t, tNode } from "@/lib/i18n";
-import { loopLevel, sfx, startLoop, stopLoop } from "@/lib/sound";
+import { t } from "@/lib/i18n";
+import { sfx } from "@/lib/sound";
 import { useSave } from "@/lib/store";
-import LessonGate from "./LessonGate";
 import BenchLayout from "./BenchLayout";
-import { FinishAdvice, StepHeader, WorkProgress } from "./common";
-import { claimCraftPointer, isForeignCraftPointer, releaseCraftPointer, useBlockCraftScroll } from "./craftTouch";
+import { StepHeader } from "./common";
+import { claimCraftPointer, releaseCraftPointer, useBlockCraftScroll } from "./craftTouch";
+import LessonGate from "./LessonGate";
 
-const N = 50;
-const CELL = 300 / N;
-/** 삼베 조각 폭 */
-const W = 46;
-/** 이보다 짧게 끌면 붙이지 않음 */
-const MIN_LEN = 24;
-/** 축에서 이만큼 벗어나면 주름이 잡힌다 */
-const SLACK = 6;
+type Phase = "ground" | "roll" | "trim" | "lay" | "seal";
+const instructions = {
+  ground: ["백골 위에 아이보리빛 토회칠을 펴 바르는 중이에요.", "Spreading an ivory ground coat over the wood."],
+  roll: ["왼쪽 두루마리를 잡고 백골의 오른쪽 끝까지 펼쳐 주세요.", "Drag the roll from the left past the right edge of the wood."],
+  trim: ["가위나 점선을 오른쪽으로 끌어 가장자리 표시를 지나게 하세요.", "Slide the scissors or dashed line right, just past the marked edge."],
+  cut: ["백골을 덮을 만큼 펼쳤어요. 가위 아래의 ‘자르기’를 누르세요.", "The sheet covers the wood. Press Cut beneath the scissors."],
+  lay: ["자른 삼베를 백골 위에 올리고 있어요.", "Laying the cut sheet onto the wood."],
+  seal: ["삼베에 갈색 생칠이 스며들고 있어요.", "A coat of raw lacquer is soaking into the weave."],
+};
+const VIEW_X = -46;
+const VIEW_Y = -14;
+const SIZE = 392;
+const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(n, max));
 
-interface Strip {
-  x: number;
-  y: number;
-  /** 라디안 */
-  a: number;
-  len: number;
-  /** 주름 잡힌 위치 (시작점에서의 거리) */
-  wrinkle: number;
-}
-
-interface Active {
-  x: number;
-  y: number;
-  a: number | null;
-  len: number;
-  wrinkle: number;
-  lastX: number;
-  lastY: number;
-}
-
-function coverage(strips: Strip[], mask: Uint8Array) {
-  const count = new Uint8Array(N * N);
-  for (const s of strips) {
-    const cos = Math.cos(s.a);
-    const sin = Math.sin(s.a);
-    for (let j = 0; j < N; j++)
-      for (let i = 0; i < N; i++) {
-        const k = j * N + i;
-        if (!mask[k]) continue;
-        const dx = (i + 0.5) * CELL - s.x;
-        const dy = (j + 0.5) * CELL - s.y;
-        const along = dx * cos + dy * sin;
-        const perp = -dx * sin + dy * cos;
-        if (along >= 0 && along <= s.len && Math.abs(perp) <= W / 2) count[k] = Math.min(9, count[k] + 1);
-      }
-  }
-  let total = 0;
-  let covered = 0;
-  let good = 0;
-  let thick = 0;
-  for (let k = 0; k < count.length; k++) {
-    if (!mask[k]) continue;
-    total++;
-    if (count[k] >= 1) covered++;
-    if (count[k] >= 1 && count[k] <= 2) good++;
-    if (count[k] >= 3) thick++;
-  }
-  const n = total || 1;
-  const wrinkle = strips.length ? strips.reduce((a, s) => a + s.wrinkle, 0) / strips.length : 0;
-  return { covered: covered / n, good: good / n, thick: thick / n, wrinkle };
-}
-
-function StripGraphic({ s, fill, rolling }: { s: Pick<Strip, "x" | "y" | "a" | "len">; fill: string; rolling?: boolean }) {
-  const deg = (s.a * 180) / Math.PI;
-  return (
-    <g transform={`translate(${s.x} ${s.y}) rotate(${deg})`}>
-      <rect x="0" y={-W / 2 + 1.5} width={s.len} height={W} fill="#2a1a0e" opacity="0.18" />
-      <rect x="0" y={-W / 2} width={s.len} height={W} fill={fill} />
-      <path
-        d={`M0 ${-W / 2} H${s.len} M0 ${W / 2} H${s.len}`}
-        stroke="#b49a6c"
-        strokeWidth="1.2"
-        strokeDasharray="1.5 1.2"
-        opacity="0.8"
-      />
-      {rolling && (
-        <g transform={`translate(${s.len} 0)`}>
-          <rect x="-6" y={-W / 2 - 4} width="12" height={W + 8} rx="6" fill="#cdb689" stroke="#8a714a" strokeWidth="1.2" />
-          <path d={`M-2 ${-W / 2 - 2} V${W / 2 + 2}`} stroke="#efe0bd" strokeWidth="2" opacity="0.8" />
-        </g>
-      )}
-    </g>
-  );
-}
-
-export default function ClothStep({ design, onDone }: { design: Design; onDone: (score: number) => void }) {
-  const lang = useSave((s) => s.lang);
-  const shapePath = SHAPES[design.shape].path;
-  const mask = useMemo(() => {
-    const m = new Uint8Array(N * N);
-    if (typeof document === "undefined") return m;
-    const probe = document.createElement("canvas").getContext("2d")!;
-    const path = new Path2D(shapePath);
-    for (let j = 0; j < N; j++)
-      for (let i = 0; i < N; i++) m[j * N + i] = probe.isPointInPath(path, (i + 0.5) * CELL, (j + 0.5) * CELL) ? 1 : 0;
-    return m;
-  }, [shapePath]);
-  const [strips, setStrips] = useState<Strip[]>([]);
-  const [active, setActive] = useState<Active | null>(null);
-  const [done, setDone] = useState(false);
-  const act = useRef<Active | null>(null);
-  const svgRef = useRef<SVGSVGElement>(null);
-  const gesture = useRef<number | null>(null);
-  useBlockCraftScroll(svgRef);
-  const stats = useMemo(() => coverage(strips, mask), [strips, mask]);
-  const minCovered = 0.75;
-  const ready = stats.covered >= minCovered;
+export default function ClothStep({ design, onDone }: { design: Design; onDone: () => void }) {
+  const lang = useSave(s => s.lang);
+  const ko = lang === "ko";
+  const [phase, setPhase] = useState<Phase>("ground");
+  const [width, setWidth] = useState(0);
+  const [cutWidth, setCutWidth] = useState(0);
+  const [bounds, setBounds] = useState({ x: 30, y: 55, width: 240, height: 190 });
+  const shape = SHAPES[design.shape].path;
+  const measure = useCallback((path: SVGPathElement | null) => {
+    if (path) {
+      const { x, y, width, height } = path.getBBox();
+      setBounds({ x, y, width, height });
+    }
+  }, []);
+  const svg = useRef<SVGSVGElement>(null);
+  const pointer = useRef<number | null>(null);
+  const offset = useRef(0);
+  useBlockCraftScroll(svg);
+  const uid = useId();
+  const left = bounds.x - 10;
+  const top = bounds.y - 7;
+  const bottom = bounds.y + bounds.height + 5;
+  const required = bounds.width + 10;
+  const limit = required + 24;
+  const rolled = left + width;
+  const scissorX = left + cutWidth;
+  const ready = phase === "trim" && cutWidth >= required;
+  const handle = phase === "roll" || phase === "trim";
+  const status = ready ? "cut" : phase;
+  const automatic = phase === "lay" || phase === "seal";
 
   useEffect(() => {
-    startLoop("brush");
-    loopLevel(0);
-    return () => stopLoop();
-  }, []);
+    if (phase === "roll" || phase === "trim") return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const duration = phase === "ground" ? 1300 : phase === "lay" ? 850 : 1450;
+    const timer = window.setTimeout(() => {
+      if (phase === "ground") setPhase("roll");
+      else if (phase === "lay") setPhase("seal");
+      else onDone();
+    }, reduce ? 220 : duration);
+    return () => window.clearTimeout(timer);
+  }, [phase, onDone]);
 
-  const toLocal = (e: { clientX: number; clientY: number }) => {
-    const r = svgRef.current!.getBoundingClientRect();
-    return { x: ((e.clientX - r.left) / r.width) * 300, y: ((e.clientY - r.top) / r.height) * 300 };
+  function adjust(next: number, finish: boolean) {
+    if (phase === "roll") {
+      const spread = clamp(next, 0, limit);
+      setWidth(spread);
+      if (finish && spread >= required - 4) {
+        setWidth(Math.max(required + 6, spread));
+        setCutWidth(required * 0.76);
+        setPhase("trim");
+      }
+    } else if (phase === "trim") {
+      const position = clamp(next, 0, width);
+      setCutWidth(position >= required - 4 && position < required ? required : position);
+    }
+  }
+
+  function localX(e: PointerEvent) {
+    const rect = svg.current!.getBoundingClientRect();
+    return VIEW_X + (e.clientX - rect.left) * SIZE / rect.width;
+  }
+  function grab(e: PointerEvent<SVGGElement>) {
+    if (e.button !== 0 || !claimCraftPointer(e, pointer, svg.current)) return;
+    offset.current = localX(e) - (phase === "roll" ? width : cutWidth);
+    e.currentTarget.focus({ preventScroll: true });
+  }
+  function keyMove(e: KeyboardEvent<SVGGElement>) {
+    const current = phase === "roll" ? width : cutWidth;
+    const max = phase === "roll" ? limit : width;
+    const values: Record<string, number> = { ArrowRight: current + 12, ArrowLeft: current - 12, Home: 0, End: max };
+    if (!(e.key in values)) return;
+    e.preventDefault();
+    adjust(values[e.key], true);
+  }
+
+  const sliderProps = {
+    role: "slider", tabIndex: 0, "aria-label": phase === "roll" ? (ko ? "두루마리 펼치기" : "Unroll the cloth") : (ko ? "삼베 자를 위치" : "Cut position"),
+    "aria-valuemin": 0, "aria-valuemax": Math.ceil(phase === "roll" ? limit : width),
+    "aria-valuenow": Math.round(phase === "roll" ? width : cutWidth), onPointerDown: grab, onKeyDown: keyMove,
   };
+  const lesson = phase === "roll" ? "cloth" : phase === "trim" ? (ready ? "clothSnip" : "clothLine") : undefined;
 
-  const finishStrip = () => {
-    const a = act.current;
-    act.current = null;
-    setActive(null);
-    loopLevel(0);
-    if (!a || a.a == null || a.len < MIN_LEN) return;
-    const strip: Strip = { x: a.x, y: a.y, a: a.a, len: a.len, wrinkle: Math.min(1, a.wrinkle) };
-    setStrips((s) => [...s, strip]);
-    if (strip.wrinkle > 0.3) sfx.fail();
-    else sfx.place();
-  };
-
-  return (
-    <LessonGate untilComplete lesson={!strips.length ? "cloth" : undefined}><BenchLayout
-      tools={<>
-        <StepHeader title={t(lang, "cloth.title")} icon="hemp">
-          {tNode(lang, "cloth.tip", { b: <b>{t(lang, "cloth.tipB")}</b> })}
-        </StepHeader>
-          <FinishAdvice started={strips.length > 0} ready={ready} />
-      </>}
-      progress={<>
-        <div className="panel flex flex-col gap-2 py-3">
-          <WorkProgress value={stats.covered} target={minCovered} color="var(--mint-deep)" label={t(lang, "cloth.good")} />
-          <Meter
-            value={Math.min(1, stats.wrinkle + stats.thick * 2)}
-            color="var(--red)"
-            label={
-              <>
-                <span>{t(lang, "cloth.over")}</span>
-                <span>{t(lang, "cloth.count", { n: strips.length })}</span>
-              </>
-            }
-          />
-        </div>
-      </>}
-      next={<>
-        <div className="grid grid-cols-[auto_1fr] gap-2">
-          <Btn variant="cream" size="lg" disabled={!strips.length || done} onClick={() => setStrips((s) => s.slice(0, -1))}>
-            {t(lang, "cloth.undo")}
-          </Btn>
-          <Btn
-            variant="mint"
-            size="lg"
-            disabled={!ready || done}
-            onClick={() => {
-              setDone(true);
-              const score = Math.round(Math.max(0, Math.min(100, stats.good * 108 - stats.thick * 60 - stats.wrinkle * 30)));
-              onDone(score);
-            }}
-          >
-            {t(lang, ready ? "craft.finishStep" : "common.doneMore")}
-          </Btn>
-        </div>
-      </>}
-    >
-      <div className="workbench">
-        <svg
-          ref={svgRef}
-          viewBox="0 0 300 300"
-          className="craft-touch-area aspect-square w-full"
-          onPointerDown={(e) => {
-            if (done || !claimCraftPointer(e, gesture)) return;
-            const p = toLocal(e);
-            const a: Active = { x: p.x, y: p.y, a: null, len: 0, wrinkle: 0, lastX: p.x, lastY: p.y };
-            act.current = a;
-            setActive({ ...a });
-            sfx.tick();
-          }}
-          onPointerMove={(e) => {
-            if (isForeignCraftPointer(e, gesture)) return;
-            const a = act.current;
-            if (!a) return;
-            const p = toLocal(e);
-            const dx = p.x - a.x;
-            const dy = p.y - a.y;
-            if (a.a == null) {
-              if (Math.hypot(dx, dy) < 14) return;
-              a.a = Math.atan2(dy, dx);
-            }
-            const cos = Math.cos(a.a);
-            const sin = Math.sin(a.a);
-            const along = dx * cos + dy * sin;
-            const off = Math.abs(-dx * sin + dy * cos);
-            const step = Math.hypot(p.x - a.lastX, p.y - a.lastY);
-            a.lastX = p.x;
-            a.lastY = p.y;
-            loopLevel(Math.min(1, step / 6));
-            if (along > a.len) {
-              if (off > SLACK) {
-                a.wrinkle += (off - SLACK) * 0.0015 * (along - a.len);
-              }
-              a.len = Math.min(440, along);
-            }
-            setActive({ ...a });
-          }}
-          onPointerUp={(e) => {
-            if (!releaseCraftPointer(e, gesture)) return;
-            finishStrip();
-          }}
-          onPointerCancel={(e) => {
-            if (!releaseCraftPointer(e, gesture)) return;
-            finishStrip();
-          }}
-          onLostPointerCapture={(e) => {
-            if (!releaseCraftPointer(e, gesture)) return;
-            finishStrip();
-          }}
-        >
-          <defs>
-            <pattern id="hemp-weave" width="5" height="5" patternUnits="userSpaceOnUse">
-              <rect width="5" height="5" fill="#e4d2ab" />
-              <path d="M0 1.2 H5 M0 3.7 H5" stroke="#c9b282" strokeWidth="0.9" />
-              <path d="M1.2 0 V5 M3.7 0 V5" stroke="#efe2c4" strokeWidth="0.8" opacity="0.9" />
-            </pattern>
-            <clipPath id="cloth-clip">
-              <path d={shapePath} />
-            </clipPath>
-          </defs>
-          <Artwork design={design} surface="wood" showPieces={false} />
-          {!strips.length && !active && <g className="cloth-direction" pointerEvents="none">
-            <path d="M55 145 H243 M236 140 L243 145 L236 150" fill="none" stroke="#fff9e8" strokeWidth="2" strokeDasharray="5 3" />
-            <circle cx="55" cy="145" r="5" fill="#d6b16c" stroke="#fff9e8" strokeWidth="1.5" />
-          </g>}
-          <g opacity="0.3" pointerEvents="none">
-            {strips.map((s, i) => (
-              <StripGraphic key={i} s={s} fill="url(#hemp-weave)" />
-            ))}
+  return <LessonGate lesson={lesson}><BenchLayout
+    tools={<StepHeader title={t(lang, "cloth.title")} icon="hemp">{t(lang, "cloth.tip")}</StepHeader>}
+    progress={<p role="status" className="panel cloth-status">{instructions[status][ko ? 0 : 1]}</p>}>
+    <div className="workbench"><div className="cloth-table" data-phase={phase}>
+      <svg ref={svg} viewBox={`${VIEW_X} ${VIEW_Y} ${SIZE} ${SIZE}`} className="craft-touch-area cloth-board"
+        onPointerMove={e => { if (e.pointerId === pointer.current) adjust(localX(e) - offset.current, false); }}
+        onPointerUp={e => { if (releaseCraftPointer(e, pointer)) adjust(localX(e) - offset.current, true); }}
+        onPointerCancel={e => releaseCraftPointer(e, pointer)}
+        onLostPointerCapture={e => releaseCraftPointer(e, pointer)}>
+        <defs>
+          <clipPath id={uid + "base"}><path d={shape} /></clipPath>
+          <HempWeave id={uid + "weave"} />
+          <linearGradient id={uid+"roll"}><stop stopColor="#8c7551"/><stop offset=".32" stopColor="#ebd8af"/>
+            <stop offset=".58" stopColor="#fff0cc"/><stop offset="1" stopColor="#a78a5e"/></linearGradient>
+        </defs>
+        <Artwork design={design} surface="wood" showPieces={false} inline shimmer={false} />
+        <path ref={measure} d={shape} fill="none" stroke="#64503c" strokeWidth="1.5" />
+        <g clipPath={`url(#${uid}base)`}>
+          <rect className="cloth-ground" x="0" width="300" height="300" fill="#e8ddc7" />
+        </g>
+        {handle && <>
+          <rect x={left} y={top} width={width} height={bottom-top} fill={`url(#${uid}weave)`} stroke="#927852" strokeWidth=".8"/>
+          <clipPath id={uid+"spread"}><rect x={left} y={top} width={width} height={bottom-top}/></clipPath>
+          <path clipPath={`url(#${uid}spread)`} d={shape} fill="none" stroke="#796341" strokeOpacity=".64" strokeDasharray="2 3" strokeWidth="1.5"/>
+          <g transform={`translate(${rolled} 0)`} {...(phase === "roll" ? sliderProps : {})} data-lesson={phase === "roll" ? "cloth" : undefined}>
+            <rect x="-7" y={top-2} width="14" height={bottom-top+4} rx="5" fill={`url(#${uid}roll)`} stroke="#746044" />
+            <ellipse cy={top} rx="7" ry="3" fill="#eedcb2" stroke="#927852" /><ellipse cy={top} rx="2.8" ry="1.3" fill="#7b6042" />
+            {phase === "roll" && <rect className="cloth-grip" x="-20" y={top-5} width="40" height={bottom-top+10} />}
           </g>
-          <g clipPath="url(#cloth-clip)" pointerEvents="none">
-            {strips.map((s, i) => (
-              <StripGraphic key={i} s={s} fill="url(#hemp-weave)" />
-            ))}
-          </g>
-          {active && active.a != null && (
-            <g pointerEvents="none">
-              <StripGraphic s={{ ...active, a: active.a }} fill="url(#hemp-weave)" rolling />
+          <path d={`M${left+required} ${top-7}v-4 m-4 -2 4 5 4 -5 M${left+required} ${bottom+2}v8`}
+            stroke="#ffe4a2" strokeWidth="2" fill="none" />
+          {phase === "roll" && <path d={`M${rolled+10} 144h19l-5 -5m5 5-5 5`} stroke="#fff4c6" strokeWidth="2.5" fill="none" />}
+          {phase === "trim" && <g transform={`translate(${scissorX} 0)`} data-lesson="clothLine" {...sliderProps}>
+            <path d={`M0 ${top}V${bottom+12}`} stroke="#fff6dd" strokeWidth="3.4"/>
+            <path d={`M0 ${top}V${bottom+12}`} stroke="#463125" strokeWidth="1.7" strokeDasharray="4 3"/>
+            <g transform={`translate(0 ${bottom+16})`} strokeLinejoin="round">
+              <path d="M-5 6 5 -13 1 -2 -2 6 M5 6 -5 -13 -1 -2 2 6" fill="#e8e5d9" stroke="#393d3d" strokeWidth="1.4"/>
+              <g fill="none" stroke="#d8a649" strokeWidth="3"><ellipse cx="-5" cy="8" rx="3.8" ry="4.8"/><ellipse cx="5" cy="8" rx="3.8" ry="4.8"/></g>
+              <circle cy="1" r="1.5" fill="#936b2f"/>
             </g>
-          )}
-          {active && <circle cx={active.x} cy={active.y} r="4" fill="#d9b25f" stroke="#fff" strokeWidth="1.2" />}
-        </svg>
-      </div>
-    </BenchLayout></LessonGate>
-  );
+            <rect className="cloth-grip" x="-22" y={top-3} width="44" height={bottom-top+35}/>
+          </g>}
+        </>}
+        {automatic && <>
+          <g clipPath={`url(#${uid}base)`}>
+            <path d={shape} fill={`url(#${uid}weave)`}/>
+            {phase === "seal" && <rect className="cloth-sealer" width="300" height="300" fill="#784823" opacity=".58" />}
+          </g>
+          {phase === "lay" && <rect className="cloth-settle" x={left} y={top} width={cutWidth} height={bottom-top}
+            fill={`url(#${uid}weave)`} stroke="#a98b5f" />}
+        </>}
+      </svg>
+      {phase === "trim" && <button type="button" data-lesson="clothSnip" className="cloth-snip"
+        style={{ left: `${100*(scissorX - VIEW_X)/SIZE}%`, top: `${100*(bottom+35 - VIEW_Y)/SIZE}%` }}
+        disabled={!ready} onClick={() => { sfx.cut(); setPhase("lay"); }}>{ko ? "자르기" : "Cut"}</button>}
+    </div></div>
+  </BenchLayout></LessonGate>;
 }
