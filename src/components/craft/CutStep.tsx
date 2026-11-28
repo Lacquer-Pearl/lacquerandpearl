@@ -16,7 +16,7 @@ import {
   type PieceCutResult,
   type RecutSession,
 } from "@/lib/cutFragments";
-import { MOTIFS, motifCutFit, motifCutRoutes, motifLocalBox, type CuttingMethod, type MotifId, type PearlId } from "@/lib/data";
+import { MOTIFS, motifCutFit, motifCutRoutes, motifLocalBox, type MotifId, type PearlId } from "@/lib/data";
 import { cutJobs, type Design } from "@/lib/game";
 import type { ShellLedger, ShellPlacement, ShellPlan, ShellStock } from "@/lib/shellNest";
 import RecutPanel from "./RecutPanel";
@@ -39,7 +39,6 @@ function gripBelow(point: SawPoint) {
 }
 
 type Method = "jul" | "kkeun" | "auto";
-type Choice = Method | "each";
 
 export default function CutStep({
   design,
@@ -88,7 +87,7 @@ export default function CutStep({
     const id = jobs[firstUncut]?.pieceId;
     return session.pieceId === id ? session : null;
   });
-  const [choice, setChoice] = useState<Choice | null>(null);
+  const [choice, setChoice] = useState<Method | null>(null);
   const [jobIdx, setJobIdx] = useState(Math.max(0, firstUncut));
   const [hold, setHold] = useState<PieceCutResult | null>(boot?.pending ?? null);
   const [phase, setPhase] = useState<"saw" | "choose" | "nest">(() => {
@@ -215,13 +214,8 @@ export default function CutStep({
     [design.pearl, ledger.sheets, onCommitPlan, publish],
   );
 
-  const prefs = [...new Set(jobs.map((item) => MOTIFS[item.motif].cutting.preferredMethod))];
-  const known = prefs.filter((item): item is CuttingMethod => item != null);
-  const allKnown = jobs.every((item) => MOTIFS[item.motif].cutting.preferredMethod);
-  const recommended = allKnown && known.length === 1 ? known[0] : null;
-  const openNames = [
-    ...new Set(jobs.filter((item) => !MOTIFS[item.motif].cutting.preferredMethod).map((item) => motifName(lang, item.motif))),
-  ];
+  const preferred = MOTIFS[job.motif].cutting.preferredMethod;
+  const recommended = jobs.every(item => MOTIFS[item.motif].cutting.preferredMethod === preferred) ? preferred : null;
 
   if (jobs.length > 0 && prior.length >= jobs.length) return null;
 
@@ -318,51 +312,24 @@ export default function CutStep({
             </button>
           ))}
         </>}
-        progress={<>
-          {jobs.some((job) => job.placement) && <p className="panel py-2 text-sm text-[var(--brown)]">{t(lang, "cut.fromSheet")}</p>}
-          {jobs.length > 1 && (
-          <div className="panel py-2 text-center text-sm text-[var(--brown)]">
-            {t(lang, "cut.round", {
-              n: prior.length + 1,
-              max: jobs.length,
-              motif: motifName(lang, job.motif),
-              pearl: pearlName(lang, job.pearl),
-            })}
-          </div>
-        )}
-          {recommended && (
-          <p className="panel py-2 text-center text-sm text-[var(--brown)]">
-            {t(lang, "cut.recommendOne", { method: t(lang, recommended === "jul" ? "cut.jul" : "cut.kkeun") })}
-          </p>
-        )}
-          {allKnown && known.length > 1 && (
-          <p className="panel py-2 text-center text-sm text-[var(--brown)]">{t(lang, "cut.recommendMixed")}</p>
-        )}
-          {openNames.length > 0 && (
-          <p className="panel py-2 text-center text-sm text-[var(--brown)]">{t(lang, "cut.recommendOpen", { names: openNames.join(", ") })}</p>
-        )}
-        </>}
-        next={allKnown && (
-          <Btn
-            variant="pink"
-            onClick={() => {
-              sfx.click();
-              setChoice(recommended ?? "each");
-            }}
-          >
-            {t(lang, "cut.recommendStart")}
-          </Btn>
-        )}
+        progress={
+          <section className="panel py-2 text-sm text-[var(--brown)]">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+              <strong>{t(lang, "cut.currentPiece")}</strong>
+              <span>{t(lang, "cut.pieceOrder", { n: prior.length + 1, max: jobs.length })}</span>
+            </div>
+            <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3">
+              <dt>{t(lang, "cut.motifLabel")}</dt><dd>{motifName(lang, job.motif)}</dd>
+              <dt>{t(lang, "cut.shellLabel")}</dt><dd>{pearlName(lang, job.pearl)}</dd>
+            </dl>
+          </section>
+        }
       >
         <div className="workbench cut-preview"><MotifIcon motif={job.motif} pearl={job.pearl} className="w-4/5" /></div>
       </BenchLayout></LessonGate>
     );
 
-  const method: Method | null = recutSaw
-    ? "jul"
-    : choice === "each"
-      ? (MOTIFS[job.motif].cutting.preferredMethod ?? null)
-      : choice;
+  const method = recutSaw ? "jul" : choice;
 
   const roundBanner =
     jobs.length > 1 ? (
