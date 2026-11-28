@@ -2306,3 +2306,58 @@ body:has(.tool-drawer[open]) { overflow: hidden; }
   [data-admire="true"]:enabled { animation: invite-next 1s ease-in-out 2s 2; }
   @keyframes invite-next { 50% { box-shadow: 0 0 0 3px #eed28a; } }
 }
+
+.workshop-intro { position: fixed; inset: 0; z-index: 25; background: #0c0907; display: grid; place-items: center; }
+.workshop-intro video { width: 100%; height: 100%; object-fit: cover; }
+@media (max-aspect-ratio: 1/1) { .workshop-intro video { object-fit: contain; } }
+.workshop-intro button { position: absolute; right: max(20px, env(safe-area-inset-right)); bottom: max(24px, env(safe-area-inset-bottom)); border-radius: 2rem; padding: .6rem 1rem; background: #211811de; color: #fff2de; border: 1px solid #cfb99880; }
+.rank-summary { display: grid; gap: 3px; text-align: left; }
+.rank-summary progress { accent-color: #a67835; width: 100%; height: 5px; }
+.result-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 14px auto 0; }
+.grade-badge { display: inline-grid; place-items: center; min-width: 1.6em; height: 1.6em; color: white; font-size: .66em; border-radius: 5px; vertical-align: middle; box-shadow: inset 0 0 0 1px #fff5; }
+.result-stack, .export-sheet { display: grid; gap: 12px; }
+.result-stack h2, .export-sheet h2 { font: 700 1.15rem var(--font-title), serif; }
+.result-stack .handover { width: 100%; outline: 2px solid #966c31; outline-offset: 2px; }
+.score-heading { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
+.score-heading details { text-align: right; font-size: .86rem; }
+.score-heading summary { display: inline-grid; cursor: pointer; place-items: center; border: 1px solid #bdaa8b; border-radius: 50%; width: 2rem; height: 2rem; }
+.appraisal-tip { max-width: 540px; padding: 12px; margin: 8px auto 0; border-radius: 14px; background: #f8efda; border: 2px solid #b9985a; color: #463624; text-align: left; }
+.appraisal-tip button { display: block; margin: 8px 0 0 auto; padding: 4px 12px; font-weight: bold; }
+.export-sheet { justify-items: center; }
+.export-sheet img { width: auto; max-height: 46dvh; max-width: 100%; border-radius: 8px; }
+.export-sheet label { display: grid; gap: 4px; width: 100%; }
+.export-sheet input { width: 100%; border: 1px solid #bca888; padding: 6px 12px; border-radius: 8px; }
+.result-reveal[data-grade="D"] { --reveal-light: #bf997855; }
+.result-reveal[data-grade="C"] { --reveal-light: #ccb7e288; }
+.result-reveal[data-grade="B"] { --reveal-light: #93d7cda8; }
+.result-reveal[data-grade="A"] { --reveal-light: #e9badfb3; }
+.result-reveal[data-reviewing="false"] .result-artwork::after { content: ""; position: absolute; pointer-events: none; inset: 5%; border-radius: 50%; z-index: -1; opacity: .75; }
+.result-reveal[data-grade="C"] .result-artwork::after { background: radial-gradient(ellipse at 30% 58%, #d9bcee78, transparent 45%); }
+.result-reveal[data-grade="B"] .result-artwork::after { background: linear-gradient(115deg, transparent 35%, #98dccc70, transparent 59%); mask-image: radial-gradient(ellipse, black, transparent 68%); }
+.result-reveal[data-grade="A"] .result-artwork::after { background: conic-gradient(from 30deg, #8ddacb75, transparent, #e3a6cf99, transparent, #8ddacb75); mask-image: radial-gradient(ellipse, transparent 25%, black 48%, transparent 70%); }
+.result-reveal[data-grade="S"] .result-artwork::after { background: repeating-conic-gradient(from 12deg,#edd18c70 0deg,transparent 9deg 23deg); mask-image: radial-gradient(ellipse, transparent 12%, black 41%,transparent 71%); }
+@media (prefers-reduced-motion: no-preference) {
+  .result-reveal[data-reviewing="false"] .result-artwork::after { animation: reveal-bloom 2.4s ease-out both; }
+  @keyframes reveal-bloom { from { opacity: 0; transform: scale(.72) rotate(-12deg); } 60% { opacity: 1; } to { opacity: .75; transform: scale(1); } }
+}
+.camera-icon { position: relative; display: inline-block; vertical-align: -.06em; width: 1.22em; height: .85em; border-radius: .17em; background: currentColor; }
+.camera-icon::before { content: ""; position: absolute; top: -.17em; left: .2em; width: .45em; height: .25em; border-radius: .09em; background: inherit; }
+.camera-icon::after { content: ""; position: absolute; top: .12em; left: .41em; width: .58em; height: .58em; border-radius: 50%; border: .12em solid #fff4d9; }
+@media (max-aspect-ratio: 1/1) {
+  .workshop-intro { overflow: hidden; background: linear-gradient(#201510d9, #211814db), url("/images/demo/peony-case.webp") center / cover; }
+  .workshop-intro video { height: min(100%, 142vw); object-fit: cover; mask-image: linear-gradient(transparent, black 14%, black 86%, transparent); }
+}
+.result-stack:has(> .appraisal-tip),
+.result-reveal:has(> .appraisal-tip) .result-actions { outline: 2px solid #bc985c; outline-offset: 3px; border-radius: 12px; }
+@media (prefers-reduced-motion: no-preference) {
+  .result-reveal[data-grade="S"][data-reviewing="false"] .result-artwork::after {
+    z-index: 1; inset: 0; mask-image: none;
+    background:
+      radial-gradient(ellipse 14px 1.5px at 15% 28%, #fff0c9, transparent),
+      radial-gradient(ellipse 1.5px 14px at 15% 28%, #ffefb7, transparent),
+      radial-gradient(ellipse 9px 1px at 80% 68%, #fff2c8, transparent),
+      radial-gradient(ellipse 1px 9px at 80% 68%, #fff9df, transparent);
+    animation: rim-glints 2.5s ease-in-out both;
+  }
+  @keyframes rim-glints { 0%, 30%, 100% { opacity: 0; } 55% { opacity: 1; } 80% { opacity: .4; } }
+}

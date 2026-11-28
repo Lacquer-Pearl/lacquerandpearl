@@ -1,7 +1,7 @@
 "use client";
 
 import { createElement, type ReactNode } from "react";
-import { CUSTOMERS, type LacquerId, type MaterialId, type PearlId, type ShapeId } from "./data";
+import { CUSTOMERS, rankProgress, type LacquerId, type MaterialId, type PearlId, type ShapeId } from "./data";
 import type { MotifId } from "./motifs";
 import type { Grade, StepId } from "./game";
 import type { Patron } from "./npcs";
@@ -66,8 +66,8 @@ const ko: Dict = {
     "작품을 완성하고 실력을 인정받아 명성을 쌓으세요. 명성이 높아질수록 새로운 장인 칭호를 얻고, 더 어려운 의뢰에 도전할 수 있습니다.",
   "rep.currentTitle": "현재 칭호",
   "rep.currentRep": "현재 명성",
-  "rep.nextTitle": "다음 칭호",
-  "rep.remaining": "다음 칭호까지",
+  "rep.nextTitle": "다음 단계",
+  "rep.remaining": "다음 단계까지",
   "rep.maxed": "최고 칭호 달성",
   "rep.howTitle": "명성을 얻는 방법",
   "rep.howCommissionTitle": "의뢰 완성",
@@ -704,8 +704,8 @@ const en: Dict = {
     "Complete artworks and earn recognition to build your reputation. As your reputation grows, you receive new artisan titles and can take on harder commissions.",
   "rep.currentTitle": "Current title",
   "rep.currentRep": "Reputation",
-  "rep.nextTitle": "Next title",
-  "rep.remaining": "To next title",
+  "rep.nextTitle": "Next level",
+  "rep.remaining": "To next level",
   "rep.maxed": "Highest title reached",
   "rep.howTitle": "How to earn reputation",
   "rep.howCommissionTitle": "Finish a commission",
@@ -1341,10 +1341,7 @@ export function gradeLabel(lang: Locale, g: Grade) {
   return t(lang, `grade.${g}`);
 }
 export function rankTitle(lang: Locale, rep: number) {
-  const levels = [0, 60, 180, 400, 800];
-  let key = "rank.0";
-  for (const r of levels) if (rep >= r) key = `rank.${r}`;
-  return t(lang, key);
+  return t(lang, `rank.${rankProgress(rep).current.rep}`);
 }
 export function customerName(lang: Locale, i: number) {
   return t(lang, `customer.${i}.name`);

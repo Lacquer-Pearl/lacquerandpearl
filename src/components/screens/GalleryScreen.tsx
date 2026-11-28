@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import Artwork from "@/components/Artwork";
 import UiIcon from "@/components/UiIcon";
 import { Btn, Coin, Modal, TopBar } from "@/components/ui";
@@ -12,7 +12,7 @@ import {
   rankTitle,
   t,
 } from "@/lib/i18n";
-import { saveArtworkImage } from "@/lib/exportImage";
+import ArtworkResult from "@/components/ArtworkResult";
 import { sfx } from "@/lib/sound";
 import { useSave, useUI } from "@/lib/store";
 import { ACHIEVEMENTS, achievementHint, type Achievement } from "@/lib/workshopStory";
@@ -21,18 +21,21 @@ function localizedTitle(lang: Parameters<typeof artworkTitle>[0], art: ArtworkT)
   return artworkTitle(lang, art.design.shape, art.design.lacquer, topMotif(art.design));
 }
 
-export default function GalleryScreen() {
+export default function GalleryScreen({ onReturn }: { onReturn?: () => void } = {}) {
   const back = useUI((s) => s.back);
   const gallery = useSave((s) => s.gallery);
   const achievements = useSave(s => s.achievements);
   const rep = useSave((s) => s.reputation);
   const lang = useSave((s) => s.lang);
   const [open, setOpen] = useState<ArtworkT | null>(null);
+  const [replay, setReplay] = useState(false);
   const current = open ? gallery.find((a) => a.id === open.id) ?? open : null;
+
+  if (replay && current) return <ArtworkResult art={current} archive onCollection={() => { setReplay(false); setOpen(null); window.scrollTo(0,0); }} />;
 
   return (
     <div className="screen">
-      <TopBar title={t(lang, "gallery.title")} onBack={back} />
+      <TopBar title={t(lang, "gallery.title")} onBack={onReturn ?? back} />
       <div className="screen-body">
         <div className="workshop-sign">
           <div className="text-sm opacity-80">{t(lang, "gallery.of", { rank: rankTitle(lang, rep) })}</div>
@@ -84,19 +87,17 @@ export default function GalleryScreen() {
           </div>
         )}
       </div>
-      {current && <ArtDetail art={current} onClose={() => setOpen(null)} />}
+      {current && <ArtDetail art={current} onReplay={() => { setReplay(true); window.scrollTo(0,0); }} onClose={() => setOpen(null)} />}
     </div>
   );
 }
 
-function ArtDetail({ art, onClose }: { art: ArtworkT; onClose: () => void }) {
-  const svgRef = useRef<SVGSVGElement>(null);
+function ArtDetail({ art, onClose, onReplay }: { art: ArtworkT; onClose: () => void; onReplay: () => void }) {
   const sell = useSave((s) => s.sellArtwork);
   const interest = useSave((s) => s.realCraftInterest.includes(art.id));
   const toggleInterest = useSave((s) => s.toggleInterest);
   const lang = useSave((s) => s.lang);
   const [msg, setMsg] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
   const g = GRADE_INFO[art.grade];
   const title = localizedTitle(lang, art);
   const label = gradeLabel(lang, art.grade);
@@ -106,7 +107,7 @@ function ArtDetail({ art, onClose }: { art: ArtworkT; onClose: () => void }) {
     <Modal onClose={onClose}>
       <div className="flex flex-col gap-3">
         <div className="display-silk">
-          <Artwork svgRef={svgRef} design={art.design} showcase gloss={art.gloss} dull={art.dull} className="aspect-square w-full" />
+          <Artwork design={art.design} showcase gloss={art.gloss} dull={art.dull} className="aspect-square w-full" />
         </div>
         <div className="text-center">
           <h3 className="step-title">{title}</h3>
@@ -119,29 +120,7 @@ function ArtDetail({ art, onClose }: { art: ArtworkT; onClose: () => void }) {
           </div>
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <Btn
-            variant="lavender"
-            disabled={saving}
-            onClick={async () => {
-              if (!svgRef.current) return;
-              setSaving(true);
-              setMsg(null);
-              try {
-                const r = await saveArtworkImage(
-                  svgRef.current,
-                  title,
-                  `${art.grade} ${label} · ${art.total}${lang === "ko" ? "점" : " pts"}`,
-                );
-                if (r !== "cancelled") setMsg(t(lang, r === "shared" ? "gallery.shared" : "gallery.saved"));
-              } catch {
-                setMsg(lang === "ko" ? "저장에 실패했어요. 다시 시도해 주세요." : "Could not save. Please try again.");
-              } finally {
-                setSaving(false);
-              }
-            }}
-          >
-            <UiIcon id="frame" className="ui-icon-sm" /> {t(lang, "gallery.share")}
-          </Btn>
+          <Btn variant="lavender" onClick={onReplay}>{lang === "ko" ? "작품 감상" : "Admire piece"}</Btn>
           {!art.sold ? (
             <Btn
               variant="gold"

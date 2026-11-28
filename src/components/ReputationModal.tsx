@@ -2,7 +2,7 @@
 
 import UiIcon from "@/components/UiIcon";
 import { Btn, Meter, Modal } from "@/components/ui";
-import { WORKSHOP_LEVELS, rankProgress } from "@/lib/data";
+import { WORKSHOP_LEVELS, rankProgress, reputationLevel } from "@/lib/data";
 import { rankTitle, t, type Locale } from "@/lib/i18n";
 
 export default function ReputationModal({
@@ -15,6 +15,7 @@ export default function ReputationModal({
   onClose: () => void;
 }) {
   const step = rankProgress(rep);
+  const level = reputationLevel(rep);
   const titleOf = (at: number) => rankTitle(lang, at);
 
   return (
@@ -24,15 +25,15 @@ export default function ReputationModal({
         <p className="text-[15px] leading-relaxed">{t(lang, "rep.intro")}</p>
 
         <div className="flex flex-col gap-1.5 rounded-2xl bg-[#f8f2e8] p-3 text-[15px]">
-          <Row label={t(lang, "rep.currentTitle")} value={titleOf(step.current.rep)} />
+          <Row label={t(lang, "rep.currentTitle")} value={`${titleOf(step.current.rep)} · Lv.${level.level}`} />
           <Row label={t(lang, "rep.currentRep")} value={String(rep)} />
-          {step.maxed ? (
+          {level.maxed ? (
             <p className="pt-1 text-center font-semibold">{t(lang, "rep.maxed")}</p>
           ) : (
             <>
-              <Row label={t(lang, "rep.nextTitle")} value={titleOf(step.next.rep)} />
-              <Row label={t(lang, "rep.remaining")} value={String(step.remaining)} />
-              <Meter value={step.ratio} color="#8d5a32" />
+              <Row label={t(lang, "rep.nextTitle")} value={level.level === 5 && step.next ? titleOf(step.next.rep) + " · Lv.1" : titleOf(rep) + " · Lv." + (level.level + 1)} />
+              <Row label={t(lang, "rep.remaining")} value={String(level.target - rep)} />
+              <Meter value={level.ratio} color="#8d5a32" />
             </>
           )}
         </div>

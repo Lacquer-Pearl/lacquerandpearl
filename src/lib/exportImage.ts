@@ -2,8 +2,8 @@
 
 import { inlineNacreImages } from "./nacre";
 
-/** 작품 SVG를 PNG로 변환해 공유(지원 시) 또는 다운로드합니다. */
-export async function saveArtworkImage(svg: SVGSVGElement, title: string, subtitle: string, offerShare = true) {
+/** 미리보기와 저장에 같은 PNG를 사용한다. */
+export async function renderArtworkImage(svg: SVGSVGElement, title: string, subtitle: string, nickname: string) {
   const clone = svg.cloneNode(true) as SVGSVGElement;
   clone.setAttributeNS("http://www.w3.org/2000/xmlns/", "xmlns", "http://www.w3.org/2000/svg");
   clone.setAttribute("width", "720");
@@ -58,15 +58,18 @@ export async function saveArtworkImage(svg: SVGSVGElement, title: string, subtit
   ctx.fillStyle = "#f1e2c4";
   ctx.textAlign = "center";
   ctx.font = `56px ${font}`;
-  ctx.fillText(title, W / 2, 920);
+  ctx.fillText(title, W / 2, 920, W - 120);
   ctx.font = `34px ${font}`;
   ctx.fillStyle = "#cdb48a";
   ctx.fillText(subtitle, W / 2, 975);
   ctx.font = `30px ${font}`;
-  ctx.fillText("Lacquer & Pearl · 나전칠기 장인", W / 2, 1035);
+  ctx.fillText(nickname.trim() || "Lacquer & Pearl · 나전칠기 장인", W / 2, 1035, W - 120);
 
-  const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) =>
+  return new Promise<Blob>((resolve, reject) => canvas.toBlob((b) =>
     b ? resolve(b) : reject(new Error("Could not export artwork image")), "image/png"));
+}
+
+export async function saveArtworkImage(blob: Blob, title: string, offerShare = true) {
   const file = new File([blob], `lacquer-pearl-${Date.now()}.png`, { type: "image/png" });
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
   if (offerShare && nav.canShare?.({ files: [file] })) {

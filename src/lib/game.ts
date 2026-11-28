@@ -86,6 +86,8 @@ export type StepId =
 export type StepScores = Partial<Record<StepId, number>>;
 
 export interface Artwork {
+  makerName?: string;
+  reputationAfter?: number;
   achievements?: Achievement[];
   id: string;
   createdAt: number;

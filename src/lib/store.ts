@@ -119,6 +119,7 @@ interface SaveState {
   ensureCommissions: () => void;
   refreshCommissions: () => void;
   finishArtwork: (art: Artwork, repGain: number) => Artwork;
+  signArtwork: (id: string, name: string) => void;
   sellArtwork: (id: string) => void;
   setMuted: (m: boolean) => void;
   setMusic: (m: boolean) => void;
@@ -296,7 +297,8 @@ export const useSave = create<SaveState>()(
         const existing = s.gallery.find(a => a.id === art.id);
         if (existing) return existing;
         const awards = earnedAchievements(art, s.achievements);
-        const recorded = { ...art, achievements: awards };
+        const reputationAfter = s.reputation + repGain + awards.reduce((n, id) => n + ACHIEVEMENTS[id].rep, 0);
+        const recorded = { ...art, achievements: awards, reputationAfter };
         const delivery = (art.commissionId === GIFT_ID && s.story.chapter === "gift")
           || (art.commissionId === VISITOR_ID && s.story.chapter === "visitor");
         const done = s.commissions.find((c) => c.id === art.commissionId);
@@ -306,7 +308,7 @@ export const useSave = create<SaveState>()(
           story: delivery ? { ...s.story, delivery: true, line: 0, beat: 0 } : s.story,
           achievements: [...s.achievements, ...awards],
           money: s.money + art.earned + awards.reduce((n, id) => n + ACHIEVEMENTS[id].coins, 0),
-          reputation: s.reputation + repGain + awards.reduce((n, id) => n + ACHIEVEMENTS[id].rep, 0),
+          reputation: reputationAfter,
           npcRecent: done?.patron ? rememberNpcs(s.npcRecent, [done.patron.id]) : s.npcRecent,
           commissions: art.commissionId
             ? s.commissions.filter((c) => c.id !== art.commissionId)
@@ -315,6 +317,10 @@ export const useSave = create<SaveState>()(
         get().ensureCommissions();
         return recorded;
       },
+
+      signArtwork: (id, name) => set(s => ({
+        gallery: s.gallery.map(art => art.id === id ? { ...art, makerName: name.trim().slice(0, 24) } : art),
+      })),
 
       sellArtwork: (id) => {
         const s = get();

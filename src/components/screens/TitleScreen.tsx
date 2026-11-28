@@ -2,6 +2,8 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import WorkshopIntro from "@/components/WorkshopIntro";
+import { reputationLevel } from "@/lib/data";
 import ReputationModal from "@/components/ReputationModal";
 import UiIcon from "@/components/UiIcon";
 import { Btn, Coin, Modal, SoundToggle } from "@/components/ui";
@@ -65,14 +67,21 @@ export default function TitleScreen() {
   const setLang = useSave((s) => s.setLang);
   const [settings, setSettings] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [replayIntro, setReplayIntro] = useState(false);
   const [repOpen, setRepOpen] = useState(false);
 
   const story = useSave(s => s.story);
+  const introSeen = useSave(s => s.learned.includes("workshop-intro"));
+  const learn = useSave(s => s.learn);
+  const level = reputationLevel(rep);
   const choose = useSave(s => s.chooseApprentice);
   const canResume = !!craftProgress && craftProgress.stepIdx >= 1;
 
   const signSrc = lang === "en" ? "/images/ui/sign-en.webp" : "/images/ui/sign-ko.webp";
   const signSize = lang === "en" ? { width: 770, height: 346 } : { width: 528, height: 233 };
+
+  if (replayIntro) return <WorkshopIntro lang={lang} replay onFinish={() => setReplayIntro(false)} />;
+  if (!story.apprentice && !introSeen) return <WorkshopIntro lang={lang} onFinish={() => learn("workshop-intro")} />;
 
   if (!story.apprentice) return (
     <div className="screen apprentice-screen">
@@ -100,7 +109,7 @@ export default function TitleScreen() {
   const statsChips = (className: string) => (
     <div className={className}>
       <button type="button" className="chip" aria-haspopup="dialog" onClick={openRep}>
-        <UiIcon id="medal" className="ui-icon-sm" /> {rankTitle(lang, rep)}
+        <span className="rank-summary"><span><UiIcon id="medal" className="ui-icon-sm" /> {rankTitle(lang, rep)} · Lv.{level.level}</span><progress aria-label={lang === "ko" ? "명성" : "Reputation"} max={1} value={level.ratio} /></span>
       </button>
       <span className="chip">
         <Coin /> {money.toLocaleString()}
@@ -154,7 +163,7 @@ export default function TitleScreen() {
               : (lang === "ko" ? "이야기 2장 · 달밤의 손님" : "Chapter 2 · The moonlit visitor")}
           </TitleMenuBtn>
           <TitleMenuBtn size="lg" onClick={() => startCraft(undefined)}>
-            <UiIcon id="pencil" />
+            <UiIcon id="brush" />
             {t(lang, "title.freeDesign")}
           </TitleMenuBtn>
           {process.env.NODE_ENV === "development" && (
@@ -202,6 +211,7 @@ export default function TitleScreen() {
                 craft: <b>{t(lang, "title.craftName")}</b>,
               })}
             </MasterTip>
+            <Btn variant="cream" onClick={() => setReplayIntro(true)}>{lang === "ko" ? "인트로 다시 보기" : "Replay intro"}</Btn>
             <ol className="flex flex-col gap-1.5 rounded-2xl bg-[#f8f2e8] p-3 text-[15px] text-[var(--brown)]">
               <li>
                 {tNode(lang, "title.help1", {

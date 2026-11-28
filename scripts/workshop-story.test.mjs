@@ -58,3 +58,19 @@ test("split dialogue keeps old save positions and both languages in step", async
     }
   }
 });
+
+test("each workshop title has five levels and the final progress bar caps at full", async () => {
+  const { WORKSHOP_LEVELS, reputationLevel } = await import("../src/lib/reputation.ts");
+  for (const [i, title] of WORKSHOP_LEVELS.entries()) {
+    const next = WORKSHOP_LEVELS[i + 1];
+    const span = next ? next.rep - title.rep : title.rep - WORKSHOP_LEVELS[i - 1].rep;
+    for (let level = 1; level <= 5; level++) {
+      const rep = title.rep + (level - 1) * span / 5;
+      const progress = reputationLevel(rep);
+      assert.equal(progress.level, level);
+      assert.equal(progress.ratio, progress.maxed ? 1 : 0);
+      assert.equal(reputationLevel(rep + span / 5 - 1).level, level);
+    }
+  }
+  assert.equal(reputationLevel(10000).ratio, 1);
+});
