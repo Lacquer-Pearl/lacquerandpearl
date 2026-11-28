@@ -1,28 +1,11 @@
 "use client";
 
-// 효과음은 Web Audio 합성. 배경음은 arirang.mp3 또는 합성 아리랑을 랜덤 재생합니다.
-
 type LoopKind = "brush" | "sand" | "saw" | "iron" | "peel";
-type MusicMode = "mp3" | "synth";
-
-/** public/audio 곡 목록 — 한 곡이 끝나면 다른 곡을 랜덤 재생 */
-const MUSIC_TRACKS: readonly string[] = [
-  "/audio/arirang.mp3",
-  "/audio/minjokaria.mp3",
-  "/audio/aegukga.mp3",
-];
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
-let musicGain: GainNode | null = null;
 let noiseBuf: AudioBuffer | null = null;
 let muted = false;
-let musicWanted = false;
-let musicTimer: ReturnType<typeof setInterval> | null = null;
-let musicEl: HTMLAudioElement | null = null;
-let musicMode: MusicMode | null = null;
-let lastTrack: string | null = null;
-let onTrackEnded: (() => void) | null = null;
 
 function ac() {
   if (typeof window === "undefined") return null;
@@ -33,9 +16,6 @@ function ac() {
     master = ctx.createGain();
     master.gain.value = muted ? 0 : 0.8;
     master.connect(ctx.destination);
-    musicGain = ctx.createGain();
-    musicGain.gain.value = 0.22;
-    musicGain.connect(master);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -46,7 +26,6 @@ function ac() {
 
 export function unlockAudio() {
   ac();
-  if (musicWanted) startMusic();
 }
 
 /** 앱이 백그라운드로 가면 소리를 멈추고, 돌아오면 다시 재생합니다. */
@@ -55,16 +34,11 @@ export function setAudioActive(active: boolean) {
     if (active) void ctx.resume();
     else void ctx.suspend();
   }
-  if (musicEl) {
-    if (active && musicWanted && !muted) void musicEl.play().catch(() => {});
-    else musicEl.pause();
-  }
 }
 
 export function setMuted(m: boolean) {
   muted = m;
   if (master && ctx) master.gain.setTargetAtTime(m ? 0 : 0.8, ctx.currentTime, 0.05);
-  if (musicEl) musicEl.volume = m ? 0 : 0.45;
 }
 
 function tone(
@@ -249,115 +223,4 @@ export function stopLoop() {
     l.src.stop();
     l.lfo?.stop();
   }, 150);
-}
-
-// 전통 민요 «아리랑» 멜로디 (퍼블릭 도메인). 가야금풍 pluck으로 연주합니다.
-const A3 = 220;
-const E4 = 329.63;
-const G4 = 392;
-const A4 = 440;
-const C5 = 523.25;
-const D5 = 587.33;
-const E5 = 659.25;
-
-/** [주파수, 박 수] — 0은 쉼표 */
-const ARIRANG: [number, number][] = [
-  // 아리랑 아리랑 아라리요
-  [A4, 1], [A4, 1], [C5, 2], [D5, 1], [E5, 3], [D5, 1], [C5, 1], [A4, 1], [G4, 3],
-  // 아리랑 고개로 넘어간다
-  [A4, 1], [A4, 1], [C5, 2], [D5, 1], [E5, 1], [D5, 2], [C5, 1], [A4, 1], [G4, 1], [E4, 3],
-  // 나를 버리고 가시는 님은
-  [G4, 1], [A4, 1], [C5, 1], [D5, 1], [E5, 4], [D5, 1], [C5, 1], [A4, 4],
-  // 십리도 못가서 발병난다
-  [G4, 1], [A4, 1], [C5, 1], [D5, 3], [E5, 1], [D5, 1], [C5, 1], [A4, 1], [G4, 4],
-  // 구 사이 숨
-  [0, 2],
-];
-
-let beat = 0;
-let noteIdx = 0;
-let noteLeft = 0;
-
-function musicPlaying() {
-  return !!musicTimer || (!!musicEl && !musicEl.paused);
-}
-
-function startSynthMusic() {
-  const c = ac();
-  if (!c || musicTimer) return;
-  musicMode = "synth";
-  beat = 0;
-  noteIdx = 0;
-  noteLeft = 0;
-  // 한 박 ≈ 420ms — 느리게 잔잔한 합성 아리랑
-  musicTimer = setInterval(() => {
-    if (muted || !ctx || ctx.state !== "running") return;
-    beat++;
-    if (beat % 8 === 1) pluck(A3, 0, 0.18, musicGain);
-    if (beat % 16 === 9) pluck(E4 / 2, 0, 0.12, musicGain);
-
-    if (noteLeft <= 0) {
-      const [freq, dur] = ARIRANG[noteIdx];
-      noteLeft = dur;
-      noteIdx = (noteIdx + 1) % ARIRANG.length;
-      if (freq > 0) pluck(freq, 0, 0.22, musicGain);
-    }
-    noteLeft -= 1;
-  }, 420);
-}
-
-function pickNextTrack() {
-  const tracks: readonly string[] = MUSIC_TRACKS;
-  let next = tracks[Math.floor(Math.random() * tracks.length)]!;
-  // 직전에 들은 곡과 같으면 다시 뽑기
-  for (let i = 0; i < 6 && next === lastTrack; i++) {
-    next = tracks[Math.floor(Math.random() * tracks.length)]!;
-  }
-  return next;
-}
-
-function playMp3Track(src: string) {
-  if (typeof window === "undefined") return;
-  if (!musicEl) {
-    musicEl = new Audio();
-    // 한 곡만 필요할 때 받도록 — 전곡 선행 로드를 피한다
-    musicEl.preload = "metadata";
-    onTrackEnded = () => {
-      if (!musicWanted) return;
-      playMp3Track(pickNextTrack());
-    };
-    musicEl.addEventListener("ended", () => onTrackEnded?.());
-  }
-  musicMode = "mp3";
-  lastTrack = src;
-  musicEl.loop = false;
-  musicEl.src = src;
-  musicEl.volume = muted ? 0 : 0.45;
-  musicEl.currentTime = 0;
-  void musicEl.play().catch(() => {
-    // 자동재생이 막히면 unlockAudio 때 다시 시도합니다.
-  });
-}
-
-export function startMusic() {
-  musicWanted = true;
-  ac();
-  if (musicPlaying()) return;
-  // public/audio 곡을 랜덤으로 재생하고, 끝나면 다음 곡을 또 랜덤 픽
-  if (musicTimer) {
-    clearInterval(musicTimer);
-    musicTimer = null;
-  }
-  playMp3Track(pickNextTrack());
-}
-
-export function stopMusic() {
-  musicWanted = false;
-  musicMode = null;
-  if (musicTimer) clearInterval(musicTimer);
-  musicTimer = null;
-  if (musicEl) {
-    musicEl.pause();
-    musicEl.currentTime = 0;
-  }
 }

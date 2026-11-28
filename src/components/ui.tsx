@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
-import { setMuted as setAudioMuted, sfx, startMusic, stopMusic } from "@/lib/sound";
+import { sfx } from "@/lib/sound";
 import UiIcon from "@/components/UiIcon";
 import { rankTitle, t } from "@/lib/i18n";
 import { useSave } from "@/lib/store";
@@ -65,14 +64,6 @@ export function SoundToggle() {
   const musicOn = useSave((s) => s.musicOn);
   const setMusic = useSave((s) => s.setMusic);
   const lang = useSave((s) => s.lang);
-
-  useEffect(() => {
-    setAudioMuted(muted);
-  }, [muted]);
-  useEffect(() => {
-    if (musicOn) startMusic();
-    else stopMusic();
-  }, [musicOn]);
 
   return (
     <div className="flex gap-1.5">

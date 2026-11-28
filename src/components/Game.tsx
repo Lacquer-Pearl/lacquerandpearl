@@ -7,7 +7,7 @@ import WorkshopScene from "@/components/WorkshopScene";
 import TitleScreen from "@/components/screens/TitleScreen";
 import { App } from "@capacitor/app";
 import { Capacitor, type PluginListenerHandle } from "@capacitor/core";
-import { setAudioActive, unlockAudio } from "@/lib/sound";
+import GameAudio from "@/components/GameAudio";
 import { useSave, useUI } from "@/lib/store";
 
 const BoardScreen = dynamic(() => import("@/components/screens/BoardScreen"), { ssr: false });
@@ -65,11 +65,6 @@ export default function Game() {
       if (!debugLab) useSave.getState().ensureCommissions();
       setReady(true);
     });
-    const unlock = () => unlockAudio();
-    window.addEventListener("pointerdown", unlock);
-    const onVisibility = () => setAudioActive(document.visibilityState === "visible");
-    document.addEventListener("visibilitychange", onVisibility);
-
     const handles: Promise<PluginListenerHandle>[] = [];
     if (Capacitor.isNativePlatform()) {
       handles.push(
@@ -85,12 +80,9 @@ export default function Game() {
           if (useUI.getState().screen === "title") void App.exitApp();
           else useUI.getState().go("title");
         }),
-        App.addListener("appStateChange", ({ isActive }) => setAudioActive(isActive)),
       );
     }
     return () => {
-      window.removeEventListener("pointerdown", unlock);
-      document.removeEventListener("visibilitychange", onVisibility);
       handles.forEach((h) => void h.then((x) => x.remove()));
     };
   }, []);
@@ -176,6 +168,7 @@ export default function Game() {
 
   return (
     <div className="game-room" data-screen={screen}>
+      <GameAudio />
       <WorkshopScene screen={screen} />
       <div className="app-frame">
         {screen === "title" && <TitleScreen />}
