@@ -159,6 +159,10 @@ export const sfx = {
     }
   },
   pop: () => tone(520, { type: "triangle", dur: 0.12, vol: 0.22, slide: 500 }),
+  shellTap: () => {
+    noiseBurst(0.025, 1700, 0.08, 1.2);
+    tone(1160, { dur: 0.055, vol: 0.06, slide: -160 });
+  },
   place: () => {
     tone(880, { type: "sine", dur: 0.12, vol: 0.18 });
     tone(1320, { type: "sine", dur: 0.18, vol: 0.1, delay: 0.04 });

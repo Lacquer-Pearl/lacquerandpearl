@@ -289,7 +289,12 @@ export default function PaintCanvas({
           gg = 0,
           b = 0,
           a = 0;
-        if (v > cfg.over) {
+        if (cfg.mode === "erase" && v < lo) {
+          // The unfinished lacquer has a matte cross-grain that fades as the stone passes.
+          const grain = (i + j) % 5 < 2;
+          r = gg = b = grain ? 198 : 96;
+          a = (grain ? 0.36 : 0.17) * (1 - v / lo);
+        } else if (v > cfg.over) {
           img.data[o + 3] = 0;
           continue;
         } else if (v >= lo && v <= hi) {
@@ -616,6 +621,11 @@ export default function PaintCanvas({
   }
 
   function stroke(p: { x: number; y: number }) {
+    if (p.x < 0 || p.x > 300 || p.y < 0 || p.y > 300) {
+      last.current = null;
+      loopLevel(0);
+      return;
+    }
     const l = last.current;
     const spacing = cfgRef.current.brushRadius / 3;
     if (!l) {
@@ -647,11 +657,12 @@ export default function PaintCanvas({
     <div
       ref={wrapRef}
       data-paint-canvas="1"
-      className="craft-touch-area relative aspect-square w-full"
+      className="craft-touch-area relative aspect-square w-full overflow-clip"
       onPointerDown={(e) => {
         const ignored = gesture.current != null;
         logPointer(e, ignored ? "다른 손가락이라 무시" : "");
-        if (disabled || !claimCraftPointer(e, gesture)) return;
+        if (disabled || e.button !== 0 || !claimCraftPointer(e, gesture)) return;
+        e.preventDefault();
         recapture.current = 0;
         last.current = null;
         const p = pointOf(e.clientX, e.clientY, e.pointerType);
@@ -669,6 +680,7 @@ export default function PaintCanvas({
         const coalesced = typeof native.getCoalescedEvents === "function" ? native.getCoalescedEvents() : [];
         const samples = coalesced.length ? coalesced : [native];
         logPointer(e, samples.length > 1 ? `중간 점 ${samples.length}` : "");
+        if (e.pointerType === "mouse" && !e.buttons && gesture.current === e.pointerId) stopStroke(e);
         if (gesture.current == null) {
           setCursor(pointOf(e.clientX, e.clientY, e.pointerType));
           return;

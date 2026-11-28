@@ -1,7 +1,7 @@
 "use client";
 
-import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { MotifSilhouette } from "@/components/Artwork";
+import { useContext, useId, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { MotifSilhouette, NacreDefs } from "@/components/Artwork";
 import MotifIcon, { NacreSwatch } from "@/components/MotifIcon";
 import { Btn, Coin, Meter } from "@/components/ui";
 import {
@@ -181,6 +181,7 @@ export default function NestStep({
   const lang = useSave((s) => s.lang);
   const money = useSave((s) => s.money);
   const buy = useSave((s) => s.buy);
+  const sheetTexture = useId();
   const firstGift = useContext(GiftLessons);
   const boot = useMemo(() => loadEditor(design, ledger, initial), [design, initial, ledger]);
   const [sheets, setSheets] = useState<ShellSheet[]>(boot.sheets);
@@ -555,8 +556,7 @@ export default function NestStep({
   const sheetSizeNeeded = waiting[0] && tooBig(waiting[0].id) ? "large" : "standard";
   const openSize = sheetSizeNeeded === "standard" && roomStd === 0 && roomLarge > 0 ? "large" : sheetSizeNeeded;
   let sheetLesson: Lesson | undefined;
-  if (allPlaced) sheetLesson = "confirmSheet";
-  else if (waiting.length) {
+  if (!allPlaced && waiting.length) {
     if (!active || needsFreshSheet) sheetLesson = roomOf(openSize) > 0 ? "openSheet" : "buySheet";
     else sheetLesson = selectedWaiting && !trayDrag ? "putOnSheet" : "trayMotif";
   }
@@ -911,7 +911,8 @@ export default function NestStep({
               }}
               onPointerCancel={() => setDrag(null)}
             >
-              <rect width={shown.width} height={shown.height} rx="6" fill={PEARLS[pearl].stops[0]} stroke="#5c4030" strokeWidth="1.5" />
+              <defs><NacreDefs id={sheetTexture} pearl={shown.pearl} /></defs>
+              <rect width={shown.width} height={shown.height} rx="6" fill={`url(#${sheetTexture})`} stroke="#5c4030" strokeWidth="1.5" />
               {shown.placements.map((item) => {
                 const moving = drag?.kind === "move" && drag.id === item.pieceId;
                 const rotating = drag?.kind === "rotate" && drag.id === item.pieceId;

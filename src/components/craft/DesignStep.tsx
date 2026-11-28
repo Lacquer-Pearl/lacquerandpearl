@@ -53,7 +53,7 @@ import {
   type ShellStock,
 } from "@/lib/shellNest";
 import { costFor, useSave } from "@/lib/store";
-import { GIFT_ID } from "@/lib/workshopStory";
+import { GIFT_ID, VISITOR_ID } from "@/lib/workshopStory";
 import LessonGate, { GiftLessons, type Lesson } from "./LessonGate";
 import ToolDrawer, { useDesktopBench } from "./ToolDrawer";
 import BenchLayout from "./BenchLayout";
@@ -159,6 +159,8 @@ export default function DesignStep({
 }) {
   const [selected, setSelectedIds] = useState<string[]>([]);
   const firstGift = useContext(GiftLessons);
+  const visitor = commission?.id === VISITOR_ID;
+  const [patternName, setPatternName] = useState<string | null>(null);
   const wide = useDesktopBench();
   const [motifsOpen, setMotifsOpen] = useState(false);
   const [placingButterfly, setPlacingButterfly] = useState(false);
@@ -175,6 +177,20 @@ export default function DesignStep({
     const path = new Path2D(SHAPES[design.shape].path);
     return (x: number, y: number) => ctx?.isPointInPath(path, x, y) ?? true;
   }, [design.shape]);
+  const orderPattern = useMemo(() => {
+    if (!commission) return [];
+    const motifs = (Object.entries(commission.motifs) as [MotifId, number][])
+      .flatMap(([motif, count]) => Array.from({ length: count }, () => motif));
+    const slots = [96, 140, 184].flatMap(y => [88, 130, 172, 214].map(x => ({ x, y })))
+      .filter(({ x, y }) => shapeHit(x, y));
+    return motifs.map((motif, i) => ({
+      ...(slots[Math.floor((i + 0.5) * slots.length / motifs.length)] ?? { x: 150, y: 150 }),
+      id: `order-guide-${i}`, motif, s: 0.8, r: 0, pearl: commission.pearl ?? design.pearl,
+    }));
+  }, [commission, design.pearl, shapeHit]);
+  const pattern = BOX_PATTERNS.find(item => item.en === patternName);
+  const guides = patternName === "order" ? orderPattern : design.shape === "box"
+    ? pattern?.pieces.map((piece, i) => ({ ...piece, id: `pattern-guide-${i}` })) : undefined;
   const svgRef = useRef<SVGSVGElement>(null);
   const drag = useRef<DragState | null>(null);
   const piecesRef = useRef(design.pieces);
@@ -258,7 +274,7 @@ export default function DesignStep({
       return;
     }
     if (design.pieces.length >= MAX_PIECES) return;
-    sfx.pop();
+    sfx.shellTap();
     let p = newPiece(m, design.pearl);
     const origin =
       sel && sel.motif === m && MOTIFS[m].tile
@@ -455,7 +471,7 @@ export default function DesignStep({
           variant="pink"
           size="lg"
           className="w-full"
-          data-lesson="art"
+          data-lesson="art" data-admire={firstGift && hasButterfly || undefined}
           disabled={design.pieces.length === 0 || firstGift && !hasButterfly}
           onClick={() => goStage("shell")}
         >
@@ -464,7 +480,7 @@ export default function DesignStep({
       )}
       {view === "shell" && (
         <Btn
-          data-lesson="confirmSheet"
+          data-lesson="confirmSheet" data-admire={firstGift && nestStatus?.unplaced === 0 || undefined}
           disabled={firstGift && (!nestStatus || nestStatus.unplaced > 0)}
           variant={nestStatus && nestStatus.unplaced === 0 ? "pink" : "gold"}
           size="lg"
@@ -508,14 +524,14 @@ export default function DesignStep({
   );
   let designLesson: Lesson | undefined;
   if (view === "art") {
-    if (hasButterfly) designLesson = "art";
-    else if (placingButterfly) designLesson = "placeButterfly";
-    else designLesson = wide || motifsOpen ? "butterfly" : "motifs";
+    if (!hasButterfly) {
+      designLesson = placingButterfly ? "placeButterfly" : wide || motifsOpen ? "butterfly" : "motifs";
+    }
   } else if (view === "review") {
     designLesson = confirmReplacement ? "replaceWork" : short || missing.length ? "buyMaterial" : "review";
   }
   return (
-    <LessonGate lookFirst={view === "art" ? "order" : undefined} lesson={designLesson} untilComplete>
+    <LessonGate showOutsideTutorial={visitor} lookFirst={view === "art" ? (visitor ? "visitorBrief" : "order") : undefined} lesson={visitor ? undefined : designLesson} untilComplete>
       {view === "shell" ? (
         <NestStep
           embedded
@@ -545,17 +561,17 @@ export default function DesignStep({
           tools={<>
             {header}
             {view === "art" && (
-              <div className="design-tool-tabs">
+              <div className="design-tool-tabs" data-visitor-tool={visitor ? (!lacquerReady || design.pearl !== commission?.pearl ? "base" : orderLeft ? "motif" : undefined) : undefined}>
                 <ToolDrawer lesson="motifs" open={motifsOpen} onOpenChange={setMotifsOpen} label={lang === "ko" ? "문양" : "Motifs"} closeLabel={t(lang, "common.close")} onPickClose>
                   <div className="panel flex flex-col gap-3 py-3">
+                {commission && !firstGift && <button className="opt-btn" type="button" aria-pressed={patternName === "order"} onClick={() => setPatternName(patternName === "order" ? null : "order")}>{lang === "ko" ? "주문 도안 겹쳐 보기" : "Trace the order pattern"}</button>}
                 {!commission && design.shape === "box" && <fieldset>
-                  <legend className="label">{lang === "ko" ? "보석함 도안 불러오기" : "Jewel box patterns"}</legend>
+                  <legend className="label">{lang === "ko" ? "따라 놓을 보석함 도안" : "Jewel box tracing patterns"}</legend>
                   <div className="box-patterns">
                     {BOX_PATTERNS.map(pattern => {
                       const pieces = pattern.pieces.map((piece, i) => ({ ...piece, id: `pattern-${i}` }));
-                      return <button key={pattern.en} type="button" onClick={() => {
-                        update(pieces.map(piece => capPiece({ ...piece, id: uid() }, piece.pearl)));
-                        setSelectedIds([]);
+                      return <button key={pattern.en} type="button" aria-pressed={patternName === pattern.en} onClick={() => {
+                        setPatternName(patternName === pattern.en ? null : pattern.en);
                         svgRef.current?.scrollIntoView({ block: "center" });
                       }}>
                         <Artwork design={{ ...design, pieces }} className="pattern-preview" shimmer={false} />
@@ -577,7 +593,7 @@ export default function DesignStep({
                         <button
                           key={m}
                           data-lesson={m === "butterfly" ? "butterfly" : undefined}
-                          disabled={design.pieces.length >= MAX_PIECES} className={`motif-btn ${(counts[m] ?? 0) >= n ? "on" : ""}`}
+                          disabled={design.pieces.length >= MAX_PIECES || firstGift && hasButterfly} className={`motif-btn ${(counts[m] ?? 0) >= n ? "on" : ""}`}
                           onClick={() => addMotif(m)}
                           title={motifMeaning(lang, m)}
                         >
@@ -594,7 +610,7 @@ export default function DesignStep({
                   <div className="label">{t(lang, "design.motifs", { n: design.pieces.length, max: MAX_PIECES })}</div>
                   <div className="grid grid-cols-4 gap-2">
                     {(cloudUnlocked ? [...SHAPE_MOTIFS, MOTIFS.cloudLine] : SHAPE_MOTIFS).map((m) => (
-                      <button key={m.id} disabled={design.pieces.length >= MAX_PIECES} className="motif-btn" onClick={() => addMotif(m.id)} title={motifMeaning(lang, m.id)}>
+                      <button key={m.id} disabled={design.pieces.length >= MAX_PIECES || firstGift && (m.id !== "butterfly" || hasButterfly)} className="motif-btn" onClick={() => addMotif(m.id)} title={motifMeaning(lang, m.id)}>
                         <MotifIcon motif={m.id} pearl={design.pearl} className="h-9 w-9" />
                         <span>{motifName(lang, m.id)}</span>
                       </button>
@@ -606,7 +622,7 @@ export default function DesignStep({
                   <div className="label">{t(lang, "design.patternMotifs")}</div>
                   <div className="grid grid-cols-4 gap-2">
                     {PATTERN_MOTIFS.map((m) => (
-                      <button key={m.id} disabled={design.pieces.length >= MAX_PIECES} className="motif-btn" onClick={() => addMotif(m.id)} title={motifMeaning(lang, m.id)}>
+                      <button key={m.id} disabled={design.pieces.length >= MAX_PIECES || firstGift && (m.id !== "butterfly" || hasButterfly)} className="motif-btn" onClick={() => addMotif(m.id)} title={motifMeaning(lang, m.id)}>
                         <MotifIcon motif={m.id} pearl={design.pearl} className="h-9 w-9" />
                         <span>{motifName(lang, m.id)}</span>
                       </button>
@@ -615,7 +631,7 @@ export default function DesignStep({
                 </div>
                   </div>
                 </ToolDrawer>
-                <ToolDrawer initiallyOpen={showLacquer && !lacquerReady} label={lang === "ko" ? "바탕과 재료" : "Base & materials"} closeLabel={t(lang, "common.close")}>
+                <ToolDrawer lesson="base" initiallyOpen={showLacquer && !lacquerReady} label={lang === "ko" ? "바탕과 재료" : "Base & materials"} closeLabel={t(lang, "common.close")}>
                   <div className="panel flex flex-col gap-3 py-3">
                 {!commission && (
                   <div>
@@ -704,10 +720,10 @@ export default function DesignStep({
             {view === "review" && (
             <div className="panel py-3">
               <div className="label">{t(lang, "design.materials")}</div>
-              <div className="grid grid-cols-1 gap-1.5 text-sm sm:grid-cols-2">
+              <div className="material-costs grid gap-1.5 text-sm">
                 {(Object.entries(cost) as [MaterialId, number][]).map(([k, n]) => (
                   <div key={k} className={`mat flex items-center justify-between gap-2 ${inventory[k] < n ? "lack" : ""}`}>
-                    <span className="min-w-0 truncate">
+                    <span className="min-w-0">
                       <UiIcon id={MATERIAL_ICONS[k]} className="ui-icon-sm" /> {lang === "ko" ? materialName(lang, k).split(" ")[0] : materialName(lang, k)} {inventory[k]}/{n}
                     </span>
                     <button
@@ -728,7 +744,7 @@ export default function DesignStep({
                     const lack = lackOf(pearl);
                     const def = PEARL_LIST.find((p) => p.id === pearl)!;
                     return (
-                      <div key={pearl} className={`mat shell-use flex flex-col gap-1 sm:col-span-2 ${lack.standard + lack.large > 0 ? "lack" : ""}`}>
+                      <div key={pearl} className={`mat shell-use flex flex-col gap-1 col-span-full ${lack.standard + lack.large > 0 ? "lack" : ""}`}>
                         <div className="flex items-center justify-between gap-2">
                           <span className="flex min-w-0 items-center gap-1">
                             <NacreSwatch pearl={pearl} className="swatch shrink-0" />
@@ -919,7 +935,7 @@ export default function DesignStep({
               <div className="label self-start">{t(lang, "design.reviewTitle")}</div>
               <Artwork
                 design={design}
-                surface={lacquerReady ? "lacquer" : "wood"}
+                surface={lacquerReady || visitor ? "lacquer" : "wood"}
                 className="pointer-events-none aspect-square w-3/5 max-w-[240px]"
               />
               <p className="text-center text-sm text-[var(--brown)]">{t(lang, "design.allNested")}</p>
@@ -1000,8 +1016,9 @@ export default function DesignStep({
               >
                 <Artwork
                   inline
+                  ghosts={guides}
                   design={design}
-                  surface={lacquerReady ? "lacquer" : "wood"}
+                  surface={lacquerReady || visitor ? "lacquer" : "wood"}
                   selectedIds={selected}
                   onPiecePointerDown={(e, p) => {
                     capture(e);

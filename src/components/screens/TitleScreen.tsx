@@ -80,11 +80,13 @@ export default function TitleScreen() {
         {(["ko", "en"] as const).map(code => <button key={code} aria-pressed={lang === code}
           onClick={() => setLang(code)}>{code === "ko" ? "한국어" : "English"}</button>)}
       </div>
+      <Image src={signSrc} width={signSize.width} height={signSize.height} alt={lang === "ko" ? "나전공방" : "Lacquer & Pearl"} className="apprentice-sign" priority />
       <section className="apprentice-panel">
-        <h1>{lang === "ko" ? "어떤 견습 장인으로 시작할까요?" : "Choose your apprentice"}</h1>
+        <MasterTip>{lang === "ko" ? "어서 오렴. 오늘부터 이 작업대는 네 자리란다." : "Come in. From today, this workbench is yours."}</MasterTip>
+        <h1>{lang === "ko" ? "이야기의 주인공을 골라 주세요" : "Choose the apprentice you’ll play"}</h1>
         <div className="apprentice-options">
-          <Btn variant="cream" onClick={() => choose("woman")}>{lang === "ko" ? "여성 장인" : "Woman"}</Btn>
-          <Btn variant="cream" onClick={() => choose("man")}>{lang === "ko" ? "남성 장인" : "Man"}</Btn>
+          <Btn variant="cream" onClick={() => { choose("woman"); go("board"); }}>{lang === "ko" ? "여성 장인" : "Woman"}</Btn>
+          <Btn variant="cream" onClick={() => { choose("man"); go("board"); }}>{lang === "ko" ? "남성 장인" : "Man"}</Btn>
         </div>
       </section>
     </div>
@@ -148,11 +150,11 @@ export default function TitleScreen() {
           <TitleMenuBtn size="lg" className="title-menu-btn-primary" onClick={() => go("board")}>
             <UiIcon id="scroll" />
             {story.chapter === "ending" ? t(lang, "board.title")
-              : story.chapter === "gift" ? (lang === "ko" ? "공방 이야기 · 첫 선물" : "Workshop story · The first gift")
-              : (lang === "ko" ? "공방 이야기 · 달밤의 손님" : "Workshop story · The moonlit visitor")}
+              : story.chapter === "gift" ? (lang === "ko" ? "이야기 1장 · 첫 선물" : "Chapter 1 · The first gift")
+              : (lang === "ko" ? "이야기 2장 · 달밤의 손님" : "Chapter 2 · The moonlit visitor")}
           </TitleMenuBtn>
           <TitleMenuBtn size="lg" onClick={() => startCraft(undefined)}>
-            <UiIcon id="frame" />
+            <UiIcon id="pencil" />
             {t(lang, "title.freeDesign")}
           </TitleMenuBtn>
           {process.env.NODE_ENV === "development" && (

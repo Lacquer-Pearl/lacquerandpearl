@@ -479,10 +479,7 @@ export default function CraftFlow() {
             }}
           />
         )}
-        {step === "cloth" && <ClothStep design={design} onDone={(score, creases) => {
-          setDraft({ ...design, finish: { ...design.finish, creases } });
-          onStepDone(score);
-        }} />}
+        {step === "cloth" && <ClothStep design={design} onDone={onStepDone} />}
         {step === "lacquer" && (
           <PaintStep
             def={defs.lacquer}

@@ -20,7 +20,7 @@ import {
   type ShellStock,
 } from "@/lib/shellNest";
 import { useSave } from "@/lib/store";
-import LessonGate from "./LessonGate";
+import LessonGate, { GiftLessons } from "./LessonGate";
 import NestStep, { motifPolygons, needsLargeSheet } from "./NestStep";
 
 function nestOf(piece: PlacedPiece, design: Design): NestPiece {
@@ -117,7 +117,7 @@ export default function RecutPanel({
         >
           {t(lang, "cut.recutBack")}
         </Btn>
-        <NestStep
+        <GiftLessons.Provider value={false}><NestStep
           key={seedKey}
           design={solo}
           ledger={ledger}
@@ -127,7 +127,7 @@ export default function RecutPanel({
           onConfirm={onCommit}
           embedded
           confirmLabel={t(lang, "nest.confirm")}
-        />
+        /></GiftLessons.Provider>
       </div>
     );
   }

@@ -21,10 +21,7 @@ import { sfx } from "@/lib/sound";
 import { useSave, useUI } from "@/lib/store";
 import { ACHIEVEMENTS, achievementHint, GIFT_ID, VISITOR_ID } from "@/lib/workshopStory";
 
-const SURVEY_URL = {
-  ko: "https://forms.gle/s8UeDQ21n7m3Ug6V8",
-  en: "https://forms.gle/RU2RqV5x2B5sc5nM7",
-} as const;
+import { SURVEY_URL } from "@/lib/survey";
 
 function useCountUp(from: number, to: number, ms = 800) {
   const [value, setValue] = useState(from);
@@ -136,10 +133,7 @@ export default function ResultScreen() {
             ? `S 90점 · A 78점 · B 62점 · C 45점 이상. ${art.commissionId ? "주문 일치도 40% + 제작 솜씨 60%" : "디자인 25% + 제작 솜씨 75%"}로 평가해요.`
             : `S ≥90 · A ≥78 · B ≥62 · C ≥45. ${art.commissionId ? "40% order match + 60% craftsmanship" : "25% design + 75% craftsmanship"}.`}</p>
         </div>
-        {(gift || visitor) && <Btn variant="gold" onClick={() => go("board")}>{gift
-          ? (ko ? "친구에게 선물 건네기" : "Give your friend the gift")
-          : (ko ? "손님에게 작품 건네기" : "Present the finished piece")}
-        </Btn>}
+        {gift && <p className="demo-caption">{ko ? "작품을 이미지로 간직하거나 공방에서 다시 볼 수 있어요. 감상이 끝나면 아래에서 친구에게 건네세요." : "Save an image or revisit the piece in your collection. When you’re ready, give it to your friend below."}</p>}
         <p className="demo-caption">{new Intl.DateTimeFormat(lang === "ko" ? "ko-KR" : "en", {dateStyle:"long"}).format(art.createdAt)} · {lang === "ko" ? "공방 제작 기록" : "Workshop collection"}</p>
         <div className="grid grid-cols-2 gap-2">
           <Btn
@@ -161,7 +155,7 @@ export default function ResultScreen() {
             <UiIcon id="cabinet" className="ui-icon-sm" /> {t(lang, "result.toWorkshop")}
           </Btn>
         </div>
-      <section className="demo-epilogue">
+      {!gift && !visitor && <section className="demo-epilogue">
         {!gift && !visitor && storyComplete && <>
           <h3>{ko ? "왕실에서 온 서신" : "A letter from the palace"}</h3>
           <p>{ko ? "작품을 내려놓자 문틈으로 봉인된 서신 한 통이 들어온다. “다음 달 궁에 들일 나전함을 맡아 주시겠습니까?”" : "A sealed letter rests on your bench. “Would you make a lacquer box for the palace?”"}</p>
@@ -169,7 +163,7 @@ export default function ResultScreen() {
         <a href={SURVEY_URL[lang]} target="_blank" rel="noopener noreferrer" onClick={openSurvey}>
           {surveyClaimed ? (lang === "ko" ? "설문 다시 열기" : "Reopen survey") : t(lang, "result.surveyCta")}
         </a>
-      </section>
+      </section>}
         {!!art.achievements?.length && <section className="panel">
           <h3>{ko ? "새로 받은 낙관" : "New maker’s seals"}</h3>
           {art.achievements.map(id => <p key={id}><b>{ACHIEVEMENTS[id][lang]}</b> · {achievementHint(id, lang)} · <Coin /> +{ACHIEVEMENTS[id].coins}</p>)}
@@ -273,6 +267,10 @@ export default function ResultScreen() {
               <UiIcon id="scroll" className="ui-icon-sm" /> {t(lang, "result.next")}
             </Btn>
           )}
+        {(gift || visitor) && <Btn variant="cream" className="col-span-2" onClick={() => go("board")}>{gift
+          ? (ko ? "친구에게 선물 건네기" : "Give your friend the gift")
+          : (ko ? "손님에게 작품 건네기" : "Present the finished piece")}
+        </Btn>}
           <Btn
             variant={art.commissionId ? "cream" : "pink"}
             onClick={() => go("title")}

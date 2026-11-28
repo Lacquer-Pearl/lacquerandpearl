@@ -8,6 +8,7 @@ export interface WorkshopStory {
   chapter: Chapter;
   delivery?: boolean;
   line?: number;
+  beat?: number;
 }
 export const GIFT_ID = "workshop-friend-gift";
 export const VISITOR_ID = "workshop-moonlit-visitor";

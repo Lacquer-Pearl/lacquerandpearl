@@ -75,7 +75,7 @@ interface SaveState {
   story: WorkshopStory;
   achievements: Achievement[];
   chooseApprentice: (apprentice: Apprentice) => void;
-  setStoryLine: (line: number) => void;
+  setStoryLine: (line: number, beat?: number) => void;
   finishDelivery: () => void;
   money: number;
   reputation: number;
@@ -203,7 +203,7 @@ export const useSave = create<SaveState>()(
         if (!get().story.apprentice) set({ story: { ...get().story, apprentice } });
       },
 
-      setStoryLine: (line) => set(s => ({ story: { ...s.story, line } })),
+      setStoryLine: (line, beat = 0) => set(s => ({ story: { ...s.story, line, beat } })),
       finishDelivery: () => {
         const { story } = get();
         if (!story.delivery || story.chapter === "ending") return;
@@ -303,7 +303,7 @@ export const useSave = create<SaveState>()(
         set({
           gallery: [recorded, ...s.gallery].slice(0, 60),
           craftProgress: null,
-          story: delivery ? { ...s.story, delivery: true, line: 0 } : s.story,
+          story: delivery ? { ...s.story, delivery: true, line: 0, beat: 0 } : s.story,
           achievements: [...s.achievements, ...awards],
           money: s.money + art.earned + awards.reduce((n, id) => n + ACHIEVEMENTS[id].coins, 0),
           reputation: s.reputation + repGain + awards.reduce((n, id) => n + ACHIEVEMENTS[id].rep, 0),

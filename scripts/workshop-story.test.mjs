@@ -36,3 +36,25 @@ test("only the current tutorial commission opens until the visitor's delivery is
     }
   }
 });
+
+test("split dialogue keeps old save positions and both languages in step", async () => {
+  const { storyDialogue } = await import("../src/lib/storyDialogue.ts");
+  for (const [chapter, delivery, lastGroup] of [["gift", false, 3], ["gift", true, 11], ["visitor", false, 3], ["visitor", true, 2]]) {
+    const ko = storyDialogue(chapter, delivery, "ko", "주문", 440);
+    const en = storyDialogue(chapter, delivery, "en", "Order", 440);
+    assert.deepEqual(ko.map(p => [p.line, p.shot]), en.map(p => [p.line, p.shot]));
+    assert.deepEqual([...new Set(ko.map(p => p.line))], Array.from({ length: lastGroup + 1 }, (_, i) => i));
+    assert.ok(ko.every((p, i) => p.text && (!i || p.line >= ko[i - 1].line)));
+    if (chapter === "visitor") {
+      assert.equal(ko[0].shot, "knock");
+      assert.equal(ko.filter(p => p.shot === "face").length, 1);
+      if (delivery) {
+        assert.ok(ko.findIndex(p => p.shot === "moonlight") < ko.findIndex(p => p.shot === "face"));
+        assert.equal(ko.at(-1).shot, "survey");
+      } else {
+        assert.equal(ko.at(-1).shot, "face");
+        assert.ok(ko.some(p => p.text.includes("440닢이나")));
+      }
+    }
+  }
+});

@@ -14,7 +14,7 @@ export const TutorialStage = createContext("");
 const stageGoals: Record<string, [string, string]> = {
   design: ["주문서에 그려진 문양과 개수를 살피고, 옻칠과 자개를 골라 뚜껑 위에 배치하세요.", "Check the motifs and counts on the order. Choose the lacquer and shell, then arrange the pieces on the lid."],
   cloth: ["나뭇결이 보이는 자리에 다음 삼베를 놓으세요. 주름이 잡히면 마지막 장을 떼고 다시 펼 수 있어요.", "Lay the next strip where the wood grain still shows. If a strip wrinkles, lift the last one and lay it again."],
-  lacquer: ["삼베가 비치는 곳에 옻을 얇게 펴세요. 칠이 고인 자리는 건너뛰세요.", "Brush a thin coat where the hemp shows through. Pass over places where lacquer has pooled."],
+  lacquer: ["삼베 전체를 얇고 고르게 덮으세요. 결이 비치는 자리에 붓을 옮기세요. 칠이 고인 자리는 건너뛰세요.", "Cover the hemp with a thin, even coat, moving to any weave that still shows. Pass over places where lacquer has pooled."],
   dry: ["습도는 70~85%, 온도는 20~30℃로 맞추세요. 두 계기의 표시 구간이 기준이에요.", "Keep humidity at 70–85% and temperature at 20–30°C. Look for the marked band on each gauge."],
   cut: ["줄음질은 금빛 선을 따라가다 힘이 쌓이면 손을 떼고 쉬세요. 끊음질은 띠의 표시가 칼날에 닿을 때 누르세요.", "Follow the gold line with the saw and lift when the stress builds. With the knife, tap when a mark reaches the blade."],
   attach: ["아교가 촉촉할 때 조각을 옮겨 점선 윤곽에 포개세요.", "While the glue is wet, lay each piece over its dashed outline."],
@@ -50,7 +50,6 @@ export function WorkProgress({ value, target, color, label }: {
   value: number; target: number; color: string; label: string;
 }) {
   const lang = useSave(s => s.lang);
-  const stage = useContext(TutorialStage);
   const ready = value >= target;
   return (
     <div>
@@ -61,14 +60,17 @@ export function WorkProgress({ value, target, color, label }: {
           : t(lang, "paint.toGoal", { n: Math.ceil((target - value) * 100) })}
         </span>
       </>} />
-      <div role="status" aria-atomic="true">
-        {ready && <p className="mt-2 text-sm leading-relaxed text-[var(--brown)]">
-          <b className="master-name">{t(lang, "master.name")}</b>
-          {t(lang, "craft.finishWhenReady")} {t(lang, `craft.finishingTip.${stage}`)}
-        </p>}
-      </div>
+
     </div>
   );
+}
+
+export function FinishAdvice({ started, ready }: { started: boolean; ready: boolean }) {
+  const lang = useSave(s => s.lang);
+  const stage = useContext(TutorialStage);
+  const gift = useUI(s => s.commission?.id === GIFT_ID);
+  if (!ready && !(gift && started)) return null;
+  return <div role="status"><MasterTip>{ready && t(lang, "craft.finishWhenReady")} {t(lang, `craft.finishingTip.${stage}`)}</MasterTip></div>;
 }
 
 export interface StepProps {

@@ -10,7 +10,7 @@ import { useSave } from "@/lib/store";
 import PaintCanvas, { type PaintConfig, type PaintStats } from "./PaintCanvas";
 import LessonGate, { type Lesson } from "./LessonGate";
 import BenchLayout from "./BenchLayout";
-import { StepHeader, TutorialStage, WorkProgress } from "./common";
+import { FinishAdvice, StepHeader, TutorialStage, WorkProgress } from "./common";
 
 export interface PaintStepDef {
   title: string;
@@ -80,6 +80,7 @@ export default function PaintStep({
           <StepHeader title={def.title} icon={def.icon}>
             {def.tip}
           </StepHeader>
+          <FinishAdvice started={stats.touched > 0} ready={ready} />
           {usesInk && (
             <div className="panel flex items-center gap-3 py-2">
               <button

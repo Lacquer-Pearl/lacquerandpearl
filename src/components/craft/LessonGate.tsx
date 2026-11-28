@@ -6,6 +6,7 @@ import { t } from "@/lib/i18n";
 import { useSave } from "@/lib/store";
 
 const observationLines = {
+  visitorBrief: ["스승님의 가르침을 떠올리며 의뢰받은 작품을 만들어 보자. 주문서에 적힌 옻칠과 자개를 ‘바탕과 재료’에서 고르고, ‘문양’에서 뚜껑에 얹을 무늬를 찾자.", "I’ll put my teacher’s lessons to work. I can match the order under Base & materials, then choose the motifs for the lid."],
   order: ["네 친구가 좋아하는 여름 나비를 기억하니? 오늘 만들 선물이 여기 적혀 있구나. 흑칠함 위에 흰 자개 나비 한 마리를 놓아 보자.", "Remember the summer butterflies your friend loves? Here’s the gift you planned. Let’s place one white shell butterfly on a black lacquer box."],
   climate: ["두 계기의 표시 구간을 보렴. 옻이 고르게 굳으려면 습도는 70~85%, 온도는 20~30℃가 좋단다. 먼저 네 가지 조작을 연습해 보자.", "Find the marked bands on both gauges. Keep the cabinet at 70–85% humidity and 20–30°C so the lacquer cures evenly. Try the four controls before drying starts."],
   glue: ["이 막대는 아교가 얼마나 촉촉한지 보여 준단다. 넉넉히 남았을 때 조각의 중심을 점선에 맞추렴.", "This bar shows how wet the glue is. Center each piece on its outline while the bar is still full."],
@@ -36,7 +37,7 @@ const lines = {
   humidify: ["먼저 가습을 눌러 보렴. 바늘이 얼마나 올라가는지 눈여겨봐 두거라.", "Press Humidify first. Watch how far the humidity reading rises."],
   vent: ["습도가 올라갔지? 환기를 눌러 알맞은 범위로 되돌려 보렴.", "See the humidity rise? Vent the cabinet to bring it back into range."],
   heat: ["이번엔 온도다. 불을 지펴 온도계를 움직여 보렴.", "Now try the temperature. Stoke the fire and watch the thermometer."],
-  cool: ["마지막으로 식히기를 눌러 건조를 시작하자. 두 바늘이 표시된 범위에 머물도록 돌봐 주렴.", "Cool the cabinet to start drying. Keep both readings in their marked ranges."],
+  cool: ["마지막으로 식히기를 눌러 건조를 시작하자. 건조하는 동안에도 두 바늘은 계속 움직여. 범위를 벗어나면 다시 가습·환기하거나 온도를 맞춰 주렴.", "Cool the cabinet to start drying. Both readings will keep moving. Adjust the controls again whenever a needle leaves its band."],
   cut: ["칠이 말랐으니 나비를 오려 내자. 굽은 날갯짓을 따라 자르려면 줄음질이 어울린단다. 쓸 도구를 골라 보렴.", "The lacquer has cured. Time to cut the butterfly. A fretsaw will follow the curves of its wings. Choose your tool."],
   jul: ["초록 고리를 짚고 금빛 선을 천천히 따라가렴. 한 구간이 끝나면 손을 떼고 다음 초록 고리에서 다시 시작하는 거다.", "Press the green ring and follow the gold line slowly. After each section, lift and press the next green ring."],
   kkeun: ["버튼을 누르면 자개 띠가 움직인다. 그다음에는 표시가 칼날에 닿을 때마다 눌러 한 토막씩 잘라 보렴.", "Press to start the shell strip moving. Then press each time a mark reaches the blade to cut one length."],
@@ -65,7 +66,7 @@ export const LessonPaused = createContext(false);
 // Controls keep their original handlers. Only a completed click dismisses a button cue;
 // a canvas gesture must continue to receive the same pointer after its first press.
 const targets: Record<Lesson, string> = {
-  order: ".design-order-bar", climate: "[data-reading=climate]",
+  visitorBrief: ".design-order-bar", order: ".design-order-bar", climate: "[data-reading=climate]",
   glue: "[data-reading=glue]", speed: "[data-reading=speed]",
   motifs: "[data-lesson=motifs]", butterfly: "[data-lesson=butterfly]", placeButterfly: "[data-lesson=placeButterfly]",
   art: "[data-lesson=art]", openSheet: "[data-lesson=openSheet]", buySheet: "[data-lesson=buySheet]",
@@ -80,8 +81,8 @@ const targets: Record<Lesson, string> = {
   peel: "[data-lesson=peel]", wet: ".bench-surface .craft-touch-area", fill: ".lacquer-bowl", sand: "[data-paint-canvas]",
 };
 
-export default function LessonGate({ lesson, lookFirst, untilComplete = false, showOutsideTutorial = false, children }: {
-  lesson?: Lesson; lookFirst?: Observation; untilComplete?: boolean; showOutsideTutorial?: boolean; children: ReactNode;
+export default function LessonGate({ lesson, lookFirst, reading, untilComplete = false, showOutsideTutorial = false, children }: {
+  lesson?: Lesson; lookFirst?: Observation; reading?: string; untilComplete?: boolean; showOutsideTutorial?: boolean; children: ReactNode;
 }) {
   const [read, setRead] = useState<readonly Lesson[]>([]);
   const enabled = useContext(GiftLessons) || showOutsideTutorial;
@@ -94,13 +95,13 @@ export default function LessonGate({ lesson, lookFirst, untilComplete = false, s
   }, [active]);
   return <LessonPaused.Provider value={parentPaused || !!active}>
     {children}
-    {active && <WorkHint key={active} lesson={active} untilComplete={!observation && untilComplete} dismiss={dismiss} />}
+    {active && <WorkHint key={active} lesson={active} reading={reading} untilComplete={!observation && untilComplete} dismiss={dismiss} />}
   </LessonPaused.Provider>;
 }
 
-type HintProps = { lesson: Lesson; untilComplete: boolean; dismiss: () => void };
+type HintProps = { lesson: Lesson; reading?: string; untilComplete: boolean; dismiss: () => void };
 
-function WorkHint({ lesson, untilComplete, dismiss }: HintProps) {
+function WorkHint({ lesson, reading, untilComplete, dismiss }: HintProps) {
   const [target, setTarget] = useState<Element | null>(null);
   useLayoutEffect(() => {
     const find = () => {
@@ -116,11 +117,11 @@ function WorkHint({ lesson, untilComplete, dismiss }: HintProps) {
   }, [lesson, untilComplete, dismiss]);
   if (!target) return null;
   // A native modal sits above body portals. Keep the spotlight in the same top layer as its button.
-  return createPortal(<PositionedHint target={target} lesson={lesson} untilComplete={untilComplete} dismiss={dismiss} />,
+  return createPortal(<PositionedHint target={target} lesson={lesson} reading={reading} untilComplete={untilComplete} dismiss={dismiss} />,
     target.closest("dialog") ?? document.body);
 }
 
-function PositionedHint({ target, lesson, untilComplete, dismiss }: HintProps & { target: Element }) {
+function PositionedHint({ target, lesson, reading, untilComplete, dismiss }: HintProps & { target: Element }) {
   const lang = useSave(s => s.lang);
   const [folded, setFolded] = useState(false);
   const observing = lesson in observationLines;
@@ -215,9 +216,9 @@ function PositionedHint({ target, lesson, untilComplete, dismiss }: HintProps & 
   return <div className="work-hint" data-guide={lesson}>
     <div className="work-hint-ring" ref={ring} />
     <aside ref={note} className={`work-hint-note${folded ? " folded" : ""}`} aria-live="polite">
-      <img src="/npc/story/master.webp" alt="" />
-      <div><strong>{t(lang, "master.name")}</strong>
-        <p id="master-hint-line">{lines[lesson][lang === "ko" ? 0 : 1]}</p>
+      {lesson !== "visitorBrief" && <img src="/npc/story/master.webp" alt="" />}
+      <div><strong>{lesson === "visitorBrief" ? (lang === "ko" ? "나 · 속마음" : "Your thoughts") : t(lang, "master.name")}</strong>
+        <p id="master-hint-line">{lines[lesson][lang === "ko" ? 0 : 1]}{reading && <b className="block">{reading}</b>}</p>
         {observing && <button ref={advance} type="button" className="reading-next" aria-describedby="master-hint-line" onClick={dismiss}>
           {lang === "ko" ? "확인했어요" : "Got it"}
         </button>}

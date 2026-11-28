@@ -702,7 +702,7 @@ export function JulStep({
     const touch = e.pointerType === "touch";
     const grip = gripBelow(target);
     const near = (point: SawPoint) => Math.hypot(contact.x - point.x, contact.y - point.y);
-    const radius = touch ? Math.max(16, 22 * 300 / e.currentTarget.getBoundingClientRect().width) : 16;
+    const radius = touch ? Math.max(18, 28 * 300 / e.currentTarget.getBoundingClientRect().width) : 16;
     if (near(target) > radius && !(touch && near(grip) <= radius)) return;
     if (!claimCraftPointer(e, gesture)) return;
     if (!started) {
@@ -1056,7 +1056,7 @@ function SawGrip({ tip, contact, active = false }: { tip: SawPoint; contact: Saw
       <line x1={tip.x} y1={tip.y} x2={contact.x} y2={contact.y} stroke="#30261b" strokeWidth="3" />
       <line x1={tip.x} y1={tip.y} x2={contact.x} y2={contact.y} stroke="#f9e6bf" strokeWidth="1.4" strokeDasharray="3 2" />
       <g transform={`translate(${contact.x} ${contact.y})`}>
-        <circle r="12" fill="#2e261dec" stroke="#f6dfb4" strokeWidth="1.5" />
+        <circle r={active ? 12 : 17} fill="#2e261dec" stroke="#f6dfb4" strokeWidth="1.5" />
         <path d="M-3 1 V-6 Q-2 -9 0 -6 V-1 Q2 -4 4 -1 Q6 -3 7 0 Q10 -1 10 3 V6 Q10 10 7 11 H1 L-7 4 Q-9 0 -6 0 Z"
           fill="#ffebc5" stroke="#4b3626" strokeWidth="1.1" strokeLinejoin="round" />
       </g>

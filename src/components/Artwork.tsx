@@ -830,12 +830,6 @@ export default function Artwork({
           </>
         )}
 
-        {design.finish?.creases?.map((p, i) => (
-          <g key={i} transform={`translate(${p.x} ${p.y}) rotate(${p.angle})`} opacity={(0.12 + p.strength * 0.22) * FINISH_MARK_OPACITY} pointerEvents="none">
-            <path d="M0 -21 Q4 -11 0 0 T1 21" fill="none" stroke="#120e0c" strokeWidth="1.5" />
-            <path d="M1 -21 Q5 -11 1 0 T2 21" fill="none" stroke="#d5bda0" strokeWidth=".6" />
-          </g>
-        ))}
         {isLac && [...(design.finish?.lacquer ?? []), ...(design.finish?.fill ?? [])].map((p, i) => (
           <g key={i} transform={`translate(${p.x} ${p.y}) scale(${0.55 + p.strength})`} opacity={FINISH_MARK_OPACITY} pointerEvents="none">
             <path d="M0 -3 C1 0 3 5 2 8 Q0 11 -1 7 Z" fill={lac.deep} opacity=".58" />

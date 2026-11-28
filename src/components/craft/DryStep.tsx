@@ -89,10 +89,12 @@ export default function DryStep({ design, onDone }: { design: Design; onDone: (s
     return () => clearInterval(id);
   }, [running, onDone, lang]);
 
+  const [adjustment, setAdjustment] = useState<{ dh: number; dt: number } | null>(null);
   const [practice, setPractice] = useState(0);
   const cue = guided && !running && progress === 0 ? PRACTICE[practice] : undefined;
   const nudge = (dh: number, dt: number) => {
     if (cue && (cue.dh !== dh || cue.dt !== dt)) return;
+    setAdjustment({ dh, dt });
     live.current.h = Math.max(20, Math.min(100, live.current.h + dh));
     live.current.t = Math.max(5, Math.min(40, live.current.t + dt));
     setH(live.current.h);
@@ -119,8 +121,11 @@ export default function DryStep({ design, onDone }: { design: Design; onDone: (s
   const inT = t >= T_ZONE[0] && t <= T_ZONE[1];
   const inside = phase === "inside";
 
+  const reading = !cue || !adjustment ? undefined : adjustment.dh
+    ? `${tr(lang, "dry.humidity")} ${Math.round(h - adjustment.dh)}% → ${Math.round(h)}%`
+    : `${tr(lang, "dry.temp")} ${(t - adjustment.dt).toFixed(0)}℃ → ${t.toFixed(0)}℃`;
   return (
-    <LessonGate lookFirst={inside && cue ? "climate" : undefined} untilComplete lesson={phase === "open" ? "dry" : inside && cue ? (["humidify", "vent", "heat", "cool"] as const)[practice] : undefined}>
+    <LessonGate reading={reading} lookFirst={inside && cue ? "climate" : undefined} untilComplete lesson={phase === "open" ? "dry" : inside && cue ? (["humidify", "vent", "heat", "cool"] as const)[practice] : undefined}>
       <BenchLayout
         tools={<>
           <StepHeader title={tr(lang, "dry.title")} icon="torch">
@@ -158,7 +163,7 @@ export default function DryStep({ design, onDone }: { design: Design; onDone: (s
         </>}
         progress={<>
           {inside ? (
-            <div data-reading="climate" className="panel flex flex-col gap-3 py-3">
+            <div data-reading="climate" data-gauge={adjustment ? (adjustment.dh ? "humidity" : "temp") : undefined} className="panel flex flex-col gap-3 py-3">
               <Meter
                 value={(h - 20) / 80}
                 zone={[(H_ZONE[0] - 20) / 80, (H_ZONE[1] - 20) / 80]}
@@ -166,7 +171,7 @@ export default function DryStep({ design, onDone }: { design: Design; onDone: (s
                 label={
                   <>
                     <span>{tr(lang, "dry.humidity")}</span>
-                    <span>{Math.round(h)}%</span>
+                    <span>{Math.round(h)}% {cue && !!adjustment?.dh && (adjustment.dh > 0 ? "↑" : "↓")}</span>
                   </>
                 }
               />
@@ -177,7 +182,7 @@ export default function DryStep({ design, onDone }: { design: Design; onDone: (s
                 label={
                   <>
                     <span>{tr(lang, "dry.temp")}</span>
-                    <span>{t.toFixed(1)}℃</span>
+                    <span>{t.toFixed(1)}℃ {cue && !!adjustment?.dt && (adjustment.dt > 0 ? "↑" : "↓")}</span>
                   </>
                 }
               />

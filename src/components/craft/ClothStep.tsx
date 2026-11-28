@@ -4,13 +4,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Artwork from "@/components/Artwork";
 import { Btn, Meter } from "@/components/ui";
 import { SHAPES } from "@/lib/data";
-import type { Design, Finish } from "@/lib/game";
+import type { Design } from "@/lib/game";
 import { t, tNode } from "@/lib/i18n";
 import { loopLevel, sfx, startLoop, stopLoop } from "@/lib/sound";
 import { useSave } from "@/lib/store";
 import LessonGate from "./LessonGate";
 import BenchLayout from "./BenchLayout";
-import { StepHeader, WorkProgress } from "./common";
+import { FinishAdvice, StepHeader, WorkProgress } from "./common";
 import { claimCraftPointer, isForeignCraftPointer, releaseCraftPointer, useBlockCraftScroll } from "./craftTouch";
 
 const N = 50;
@@ -29,7 +29,6 @@ interface Strip {
   a: number;
   len: number;
   /** 주름 잡힌 위치 (시작점에서의 거리) */
-  creases: number[];
   wrinkle: number;
 }
 
@@ -38,7 +37,6 @@ interface Active {
   y: number;
   a: number | null;
   len: number;
-  creases: number[];
   wrinkle: number;
   lastX: number;
   lastY: number;
@@ -76,7 +74,7 @@ function coverage(strips: Strip[], mask: Uint8Array) {
   return { covered: covered / n, good: good / n, thick: thick / n, wrinkle };
 }
 
-function StripGraphic({ s, fill, rolling }: { s: Pick<Strip, "x" | "y" | "a" | "len" | "creases">; fill: string; rolling?: boolean }) {
+function StripGraphic({ s, fill, rolling }: { s: Pick<Strip, "x" | "y" | "a" | "len">; fill: string; rolling?: boolean }) {
   const deg = (s.a * 180) / Math.PI;
   return (
     <g transform={`translate(${s.x} ${s.y}) rotate(${deg})`}>
@@ -89,12 +87,6 @@ function StripGraphic({ s, fill, rolling }: { s: Pick<Strip, "x" | "y" | "a" | "
         strokeDasharray="1.5 1.2"
         opacity="0.8"
       />
-      {s.creases.map((c, i) => (
-        <g key={i} opacity="0.75">
-          <path d={`M${c} ${-W / 2} q3 ${W / 4} -1 ${W / 2} t1 ${W / 2}`} stroke="#8a714a" strokeWidth="1.6" fill="none" />
-          <path d={`M${c + 1.6} ${-W / 2} q3 ${W / 4} -1 ${W / 2} t1 ${W / 2}`} stroke="#fff6e2" strokeWidth="0.9" fill="none" />
-        </g>
-      ))}
       {rolling && (
         <g transform={`translate(${s.len} 0)`}>
           <rect x="-6" y={-W / 2 - 4} width="12" height={W + 8} rx="6" fill="#cdb689" stroke="#8a714a" strokeWidth="1.2" />
@@ -105,7 +97,7 @@ function StripGraphic({ s, fill, rolling }: { s: Pick<Strip, "x" | "y" | "a" | "
   );
 }
 
-export default function ClothStep({ design, onDone }: { design: Design; onDone: (score: number, creases: Finish["creases"]) => void }) {
+export default function ClothStep({ design, onDone }: { design: Design; onDone: (score: number) => void }) {
   const lang = useSave((s) => s.lang);
   const shapePath = SHAPES[design.shape].path;
   const mask = useMemo(() => {
@@ -145,7 +137,7 @@ export default function ClothStep({ design, onDone }: { design: Design; onDone: 
     setActive(null);
     loopLevel(0);
     if (!a || a.a == null || a.len < MIN_LEN) return;
-    const strip: Strip = { x: a.x, y: a.y, a: a.a, len: a.len, creases: a.creases, wrinkle: Math.min(1, a.wrinkle) };
+    const strip: Strip = { x: a.x, y: a.y, a: a.a, len: a.len, wrinkle: Math.min(1, a.wrinkle) };
     setStrips((s) => [...s, strip]);
     if (strip.wrinkle > 0.3) sfx.fail();
     else sfx.place();
@@ -157,6 +149,7 @@ export default function ClothStep({ design, onDone }: { design: Design; onDone: 
         <StepHeader title={t(lang, "cloth.title")} icon="hemp">
           {tNode(lang, "cloth.tip", { b: <b>{t(lang, "cloth.tipB")}</b> })}
         </StepHeader>
+          <FinishAdvice started={strips.length > 0} ready={ready} />
       </>}
       progress={<>
         <div className="panel flex flex-col gap-2 py-3">
@@ -184,14 +177,8 @@ export default function ClothStep({ design, onDone }: { design: Design; onDone: 
             disabled={!ready || done}
             onClick={() => {
               setDone(true);
-              const creases = strips.flatMap(strip => strip.creases.map(distance => ({
-                x: Math.round(strip.x + Math.cos(strip.a) * distance),
-                y: Math.round(strip.y + Math.sin(strip.a) * distance),
-                angle: Math.round(strip.a * 180 / Math.PI),
-                strength: strip.wrinkle,
-              }))).filter(p => p.x >= 0 && p.y >= 0 && p.x <= 300 && p.y <= 300);
               const score = Math.round(Math.max(0, Math.min(100, stats.good * 108 - stats.thick * 60 - stats.wrinkle * 30)));
-              onDone(score, creases.slice(0, 64));
+              onDone(score);
             }}
           >
             {t(lang, ready ? "craft.finishStep" : "common.doneMore")}
@@ -207,7 +194,7 @@ export default function ClothStep({ design, onDone }: { design: Design; onDone: 
           onPointerDown={(e) => {
             if (done || !claimCraftPointer(e, gesture)) return;
             const p = toLocal(e);
-            const a: Active = { x: p.x, y: p.y, a: null, len: 0, creases: [], wrinkle: 0, lastX: p.x, lastY: p.y };
+            const a: Active = { x: p.x, y: p.y, a: null, len: 0, wrinkle: 0, lastX: p.x, lastY: p.y };
             act.current = a;
             setActive({ ...a });
             sfx.tick();
@@ -234,12 +221,10 @@ export default function ClothStep({ design, onDone }: { design: Design; onDone: 
             if (along > a.len) {
               if (off > SLACK) {
                 a.wrinkle += (off - SLACK) * 0.0015 * (along - a.len);
-                const lastCrease = a.creases[a.creases.length - 1] ?? -99;
-                if (along - lastCrease > 12) a.creases.push(along);
               }
               a.len = Math.min(440, along);
             }
-            setActive({ ...a, creases: [...a.creases] });
+            setActive({ ...a });
           }}
           onPointerUp={(e) => {
             if (!releaseCraftPointer(e, gesture)) return;
