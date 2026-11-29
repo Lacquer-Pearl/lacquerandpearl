@@ -2259,15 +2259,21 @@ body:has(.tool-drawer[open]) { overflow: hidden; }
 
 .work-hint { position: fixed; inset: 0; z-index: 80; pointer-events: none; overflow: hidden; }
 .work-hint-ring { position: absolute; border-radius: 8px; border: 2px solid #ffe8a5; box-shadow: 0 0 0 160vmax rgb(19 15 12 / 62%), 0 0 14px 3px #ffe0a1a6; }
+.work-hint[data-recovery] .work-hint-ring { animation: recut-undim .35s ease-out 1.2s both; }
+@keyframes recut-undim { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .work-hint[data-recovery] .work-hint-ring { animation: none; opacity: 0; }
+}
 .work-hint-note { position: absolute; width: min(395px,calc(100vw - 24px)); display: flex; align-items: flex-end; gap: 10px; color: #fff7e7; padding: 12px 28px 0 5px; border: 1px solid #a88b62; border-radius: 12px; background: #30271ff5; box-shadow: 0 4px 18px #130d095c; }
 .work-hint-note img { flex: none; width: 25%; max-height: 145px; object-fit: contain; object-position: bottom; }
 .work-hint-note > div { align-self: center; padding-bottom: 12px; }
+[data-recovery-advice] .work-hint-note { position: relative; width: 100%; }
 .work-hint-note.folded { width: 34px; height: 34px; padding: 0; }
 .work-hint-note.folded :is(img, div) { display: none; }
 .work-hint-note strong { color: #f0cf95; font-size: .88rem; }
 .work-hint-note p { color: #fff7e7; font-size: .97rem; line-height: 1.5; margin-top: 2px; word-break: keep-all; }
 .work-hint-note .reading-next { pointer-events: auto; margin-top: 8px; min-height: 44px; padding: 0 16px; border-radius: 8px; background: #f0cf95; color: #30271f; font-weight: bold; }
-.work-hint-note [data-close-guide] { pointer-events: auto; position: absolute; top: 0; right: 0; width: 32px; height: 34px; font-size: 20px; }
+.work-hint-note > [data-close-guide] { pointer-events: auto; position: absolute; top: 0; right: 0; width: 32px; height: 34px; font-size: 20px; }
 @media (max-height: 500px) {
   .work-hint-note { width: min(300px,calc(100vw - 24px)); }
   .work-hint-note img { width: 18%; }

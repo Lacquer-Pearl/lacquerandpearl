@@ -240,6 +240,7 @@ export default function CutStep({
         design={design}
         piece={recutPiece}
         pending={hold}
+        previousBreaks={prior.reduce((count, cut) => count + (cut.breaks ?? 0), 0)}
         ledger={ledger}
         stock={stock}
         mode={phase === "nest" ? nestMode : "choose"}
@@ -835,8 +836,7 @@ export function JulStep({
     idx;
 
   return (
-    <LessonGate untilComplete showOutsideTutorial={resumeAfterBreak}
-      lesson={resumeAfterBreak ? "resumeCut" : showStartHelp && phase === "ready" ? "jul" : undefined}>
+    <LessonGate untilComplete lesson={showStartHelp && phase === "ready" ? "jul" : undefined}>
     <BenchLayout
       tools={<>
         <StepHeader title={t(lang, "cut.julTitle")} icon="fretsaw">
@@ -851,6 +851,7 @@ export function JulStep({
           </button>
         )}
         <div className="craft-status-line saw-instruction" aria-live="polite">
+          {resumeAfterBreak && <p>{t(lang, "cut.reusable")}</p>}
           <strong>{t(lang, "cut.piece", { n: routeIdx + 1, max: routes.length })}</strong>
           <div className="saw-cues">
             <span aria-hidden={!showStartHelp || phase !== "ready"}>

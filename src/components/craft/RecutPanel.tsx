@@ -60,6 +60,7 @@ export default function RecutPanel({
   design,
   piece,
   pending,
+  previousBreaks = 0,
   ledger,
   stock,
   mode,
@@ -75,6 +76,7 @@ export default function RecutPanel({
   design: Design;
   piece: PlacedPiece;
   pending: PieceCutResult;
+  previousBreaks?: number;
   ledger: ShellLedger;
   stock: ShellStock;
   mode: RecutSession["mode"];
@@ -142,11 +144,12 @@ export default function RecutPanel({
     );
   }
 
-  const recoveryLesson = reusable && onJoin ? "join"
-    : onMachine && hasMaterial && money >= MACHINE_CUT_COST ? "machineRecut"
+  const breaks = previousBreaks + (pending.breaks ?? 0);
+  const recoveryLesson = onMachine && hasMaterial && money >= MACHINE_CUT_COST ? "machineRecut"
+    : reusable && onJoin ? "join"
     : fits ? "recut" : canOpenSheet ? "freshCut" : onShop ? "restock" : "pauseCut";
   return (
-    <LessonGate showOutsideTutorial untilComplete lesson={recoveryLesson}>
+    <LessonGate lookFirst={breaks >= 2 ? recoveryLesson : undefined}>
     <div className="flex flex-col gap-3" data-recut-panel="choose" data-recut-fit={fits ? "yes" : "no"}>
       <div className="panel flex flex-col gap-2 py-3 text-sm text-[var(--brown)]">
         <p className="text-base font-bold">{t(lang, reusable ? "cut.joinOffer" : "cut.scrapTitle")}</p>
@@ -157,6 +160,7 @@ export default function RecutPanel({
         <p>{t(lang, "cut.recutBreaks", { breaks: pending.breaks ?? 0, recuts: pending.recuts ?? 0 })}</p>
         {blocked && <p>{t(lang, "cut.scrapNoStock")}</p>}
       </div>
+      <div data-recovery-advice="" className="empty:hidden" />
       {reusable && onJoin && (
         <Btn
           variant="pink" data-lesson="join"
