@@ -2179,6 +2179,14 @@ button.step-dot:focus-visible {
 .bench-status:has(.bench-next:not(:empty)) { display: contents; }
 .bench-next { position: sticky; bottom: 0; z-index: 15; padding: 6px 0 max(8px, env(safe-area-inset-bottom)); }
 .bench-layout .design-stepper { margin: 0; }
+.bench-layout:has(.design-stepper) :where(.bench-tools, .bench-status, .workbench) {
+  border-radius: 12px;
+}
+.bench-layout:has(.design-stepper) :where(.panel, .design-order-bar, .motif-btn, .opt-btn, .demo-hint, .demo-help, .design-action-bar .btn, .design-stepper button) {
+  border-radius: 8px;
+}
+.design-sel-slot .btn { border-radius: 4px; }
+.design-sel-slot > .panel { box-shadow: inset 0 0 0 1px #b49b774d, 0 2px 0 #47332080; }
 .tool-drawer[open] { position: fixed; inset: auto 0 0; width: min(100%, 640px); max-width: 100%; max-height: 75dvh; margin: 0 auto; padding: 0; border: 0; border-radius: 18px 18px 0 0; background: #f3e9d8; color: #34291f; overflow: hidden; }
 .tool-drawer::backdrop { background: #17130c88; }
 .tool-drawer > section { display: flex; flex-direction: column; max-height: 75dvh; }
@@ -2195,6 +2203,7 @@ body:has(.tool-drawer[open]) { overflow: hidden; }
 
 /* On a phone, interleave the same controls in their original workshop order. */
 @media not all and (min-width: 1024px) and (min-height: 560px) and (hover: hover) and (pointer: fine) {
+  .design-sel-slot .btn { min-height: 44px; }
   .bench-layout { reading-flow: flex-visual; }
   .bench-tools, .bench-layout .bench-status, .bench-readings { display: contents; }
   .bench-tools > * { order: 2; }
