@@ -75,6 +75,8 @@ export default function TitleScreen() {
   const learn = useSave(s => s.learn);
   const level = reputationLevel(rep);
   const choose = useSave(s => s.chooseApprentice);
+  const [selection, setSelection] = useState<"woman" | "man" | null>(null);
+  const [makerName, setMakerName] = useState("");
   const canResume = !!craftProgress && craftProgress.stepIdx >= 1;
 
   const signSrc = lang === "en" ? "/images/ui/sign-en.webp" : "/images/ui/sign-ko.webp";
@@ -89,15 +91,32 @@ export default function TitleScreen() {
         {(["ko", "en"] as const).map(code => <button key={code} aria-pressed={lang === code}
           onClick={() => setLang(code)}>{code === "ko" ? "한국어" : "English"}</button>)}
       </div>
-      <Image src={signSrc} width={signSize.width} height={signSize.height} alt={lang === "ko" ? "나전공방" : "Lacquer & Pearl"} className="apprentice-sign" priority />
-      <section className="apprentice-panel">
-        <MasterTip>{lang === "ko" ? "어서 오렴. 오늘부터 이 작업대는 네 자리란다." : "Come in. From today, this workbench is yours."}</MasterTip>
-        <h1>{lang === "ko" ? "이야기의 주인공을 골라 주세요" : "Choose the apprentice you’ll play"}</h1>
+      {!selection ? <section className="apprentice-perspective">
+        <h1>{lang === "ko" ? "누구의 시점으로 이야기를 시작할까요?" : "Whose perspective will you play from?"}</h1>
         <div className="apprentice-options">
-          <Btn variant="cream" onClick={() => { choose("woman"); go("board"); }}>{lang === "ko" ? "여성 장인" : "Woman"}</Btn>
-          <Btn variant="cream" onClick={() => { choose("man"); go("board"); }}>{lang === "ko" ? "남성 장인" : "Man"}</Btn>
+          <Btn variant="cream" onClick={() => setSelection("woman")}>{lang === "ko" ? "여성 장인" : "Woman"}</Btn>
+          <Btn variant="cream" onClick={() => setSelection("man")}>{lang === "ko" ? "남성 장인" : "Man"}</Btn>
         </div>
-      </section>
+      </section> : <>
+        <Image src="/npc/story/master.webp" width={879} height={1000} alt="" className="apprentice-master" priority />
+        <form className="apprentice-panel" onSubmit={event => {
+          event.preventDefault();
+          sfx.click();
+          choose(selection, makerName);
+          setSelection(null);
+          setMakerName("");
+          go("board");
+        }}>
+          <h1 tabIndex={-1} ref={node => { if (node && document.activeElement === document.body) node.focus(); }}>{t(lang, "master.name")}</h1>
+          <p>{lang === "ko" ? "네 작업대에 앉은 모습을 보니 어엿한 장인이구나." : "Look at you with a workbench of your own."}<br />
+            {lang === "ko" ? "네 이름으로 내놓을 첫 작품인데, 어떤 이름을 남길 테냐?" : "Your first piece will bear your signature. What name will you use?"}</p>
+          <label className="apprentice-signature">{lang === "ko" ? "작가명 (선택)" : "Artist name (optional)"}
+            <input value={makerName} onChange={event => setMakerName(event.target.value)} maxLength={24}
+              placeholder={lang === "ko" ? "작품에 남길 이름" : "Name on your work"} />
+          </label>
+          <Btn type="submit" sound={false} variant="cream">{lang === "ko" ? "자리에 앉기" : "Take your seat"}</Btn>
+        </form>
+      </>}
     </div>
   );
 

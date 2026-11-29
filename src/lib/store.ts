@@ -74,7 +74,8 @@ interface SaveState {
   startWorkshop: (progress: CraftProgress, polygonsFor: (placement: ShellPlacement) => { x: number; y: number }[][]) => { ok: true } | { ok: false; missing: PearlId; large?: boolean };
   story: WorkshopStory;
   achievements: Achievement[];
-  chooseApprentice: (apprentice: Apprentice) => void;
+  makerName: string;
+  chooseApprentice: (apprentice: Apprentice, makerName?: string) => void;
   setStoryLine: (line: number, beat?: number) => void;
   finishDelivery: () => void;
   money: number;
@@ -157,6 +158,7 @@ function applyPearlStock(inventory: Inventory, stock: ShellStock): Inventory {
 }
 
 const initial = {
+  makerName: "",
   story: { chapter: "gift" } as WorkshopStory,
   achievements: [] as Achievement[],
   money: 150,
@@ -201,8 +203,8 @@ export const useSave = create<SaveState>()(
         set({ inventory, shellLedger: result.ledger, craftProgress: { ...progress, shellPlan: result.plan } });
         return { ok: true };
       },
-      chooseApprentice: (apprentice) => {
-        if (!get().story.apprentice) set({ story: { ...get().story, apprentice } });
+      chooseApprentice: (apprentice, makerName = "") => {
+        if (!get().story.apprentice) set({ story: { ...get().story, apprentice }, makerName: makerName.trim().slice(0, 24) });
       },
 
       setStoryLine: (line, beat = 0) => set(s => ({ story: { ...s.story, line, beat } })),
@@ -324,7 +326,7 @@ export const useSave = create<SaveState>()(
         if (existing) return existing;
         const awards = earnedAchievements(art, s.achievements);
         const reputationAfter = s.reputation + repGain + awards.reduce((n, id) => n + ACHIEVEMENTS[id].rep, 0);
-        const recorded = { ...art, achievements: awards, reputationAfter };
+        const recorded = { ...art, makerName: art.makerName ?? s.makerName, achievements: awards, reputationAfter };
         const delivery = (art.commissionId === GIFT_ID && s.story.chapter === "gift")
           || (art.commissionId === VISITOR_ID && s.story.chapter === "visitor");
         const done = s.commissions.find((c) => c.id === art.commissionId);
@@ -387,6 +389,7 @@ export const useSave = create<SaveState>()(
         return {
           ...current,
           ...p,
+          makerName: typeof p?.makerName === "string" ? p.makerName.trim().slice(0, 24) : "",
           lang,
           learned: Array.isArray(p?.learned) ? p.learned.filter(stage => typeof stage === "string") : [],
           story: p?.story && ["gift", "visitor", "ending"].includes(p.story.chapter) ? p.story : initial.story,
@@ -422,6 +425,7 @@ export const useSave = create<SaveState>()(
         };
       },
       partialize: (s) => ({
+        makerName: s.makerName,
         achievements: s.achievements,
         story: s.story,
         money: s.money,

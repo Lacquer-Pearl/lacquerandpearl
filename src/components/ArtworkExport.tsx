@@ -54,7 +54,7 @@ export default function ArtworkExport({ art, svg, title, subtitle, onClose }: {
     {error ? <button onClick={() => setAttempt(n => n + 1)}>{ko ? "미리보기 다시 만들기" : "Retry preview"}</button>
       : preview && preview.name === name ? /* eslint-disable-next-line @next/next/no-img-element */
         <img src={preview.url} alt={title} width={900} height={1100} /> : <p>{ko ? "미리보기 준비 중…" : "Preparing preview…"}</p>}
-    <label>{ko ? "작가 닉네임 (선택)" : "Artist nickname (optional)"}
+    <label>{ko ? "작가명 (선택)" : "Artist name (optional)"}
       <input value={name} maxLength={24} onChange={e => { setName(e.target.value); setMessage(""); }}
         onBlur={e => sign(art.id, e.currentTarget.value)} /></label>
     <div className="flex flex-wrap justify-center gap-2">

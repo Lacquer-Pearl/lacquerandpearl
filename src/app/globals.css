@@ -2128,12 +2128,17 @@ button.step-dot:focus-visible {
 .story-controls { display: flex; justify-content: flex-end; align-items: center; gap: 18px; margin-top: 5px; }
 .story-prev { margin-right: auto; cursor: pointer; padding: 8px 0; color: #decebb; font-size: .9rem; }
 .story-controls .btn { min-height: 44px; }
-.apprentice-screen { align-items: center; justify-content: flex-end; padding-bottom: max(8svh, env(safe-area-inset-bottom)); }
+.apprentice-screen { align-items: center; justify-content: center; padding-top: max(68px, env(safe-area-inset-top)); background: linear-gradient(#100b08c9, #20140fa6 52%, #100b08eb); }
 .apprentice-language { position: absolute; right: var(--scene-pad); top: max(16px, env(safe-area-inset-top)); display: flex; }
 .apprentice-language button { min-height: 44px; padding: 0 12px; cursor: pointer; }
 .apprentice-language button[aria-pressed="true"] { color: #f6ce8c; text-decoration: underline; text-underline-offset: 5px; }
 .apprentice-panel { text-align: center; width: min(100%, 560px); padding: 26px 18px; }
-.apprentice-panel h1 { font-size: clamp(1.35rem, 3vw, 1.85rem); }
+.apprentice-panel h1 { font-size: 1.05rem; color: #f1d099; }
+.apprentice-panel p { margin-block: 8px 18px; font-size: clamp(1.05rem, 2vw, 1.3rem); word-break: keep-all; }
+.apprentice-perspective { text-align: center; text-shadow: 0 2px 10px #19110c; }
+.apprentice-perspective h1 { font: 600 clamp(1.25rem, 3vw, 1.8rem)/1.5 var(--font-title), serif; word-break: keep-all; }
+.apprentice-signature { display: grid; gap: 5px; width: min(100%, 17rem); margin: 0 auto 16px; text-align: left; color: #e7d5b7; font-size: .9rem; }
+.apprentice-signature input { padding: 10px 12px; border: 1px solid #ac9879; border-radius: 5px; color: #392c22; background: #fff5e3; font-size: 1rem; }
 .apprentice-options { display: flex; justify-content: center; gap: 14px; margin-top: 20px; }
 .apprentice-options button { min-width: 100px; }
 .master-lesson { display: flex; align-items: flex-end; gap: 12px; padding: 10px 14px 10px 6px; background: #f4ead8; color: #3d3028; border-radius: 6px; }
@@ -2312,8 +2317,7 @@ body:has(.tool-drawer[open]) { overflow: hidden; }
 }
 .material-costs > .mat { overflow-wrap: anywhere; }
 .story-heading h1 { margin-right: auto; }
-.apprentice-sign { width: min(62vw, 310px); height: auto; margin: auto; }
-.apprentice-panel .bubble { text-align: left; }
+.apprentice-master { width: auto; height: clamp(64px, calc(100svh - 325px), 38svh); max-width: 90%; object-fit: contain; object-position: center bottom; }
 .story-dialogue p { white-space: pre-line; }
 .chapter-card { position: absolute; inset: 0; z-index: 3; pointer-events: none; display: grid; place-items: center; background: #181511; font: 500 clamp(1.6rem, 5vw, 3.4rem)/1.4 var(--font-title), serif; animation: chapter-title 1.6s ease forwards; }
 @keyframes chapter-title { 0%, 50% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
@@ -2327,7 +2331,7 @@ body:has(.tool-drawer[open]) { overflow: hidden; }
 .story-scene[data-shot="moonlight"] .story-prop { filter: drop-shadow(-12px -8px 16px #eaf0ff77); }
 .story-scene:is([data-shot="work"],[data-shot="shell"],[data-shot="moonlight"])::before { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
-  .story-dialogue p, .apprentice-sign { animation: story-line-in .32s ease-out; }
+  .story-dialogue p, .apprentice-master { animation: story-line-in .32s ease-out; }
   @keyframes story-line-in { from { opacity: .1; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 }
 @media (prefers-reduced-motion: reduce) { .chapter-card { display: none; } }
