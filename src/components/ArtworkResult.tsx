@@ -57,7 +57,7 @@ function Reward({ art, lang, archive }: { art: Piece; lang: Locale; archive: boo
     <h2>{lang === "ko" ? "보상" : "Rewards"}</h2>
     {!art.commissionId && <p><b>{t(lang, "result.appraise")}</b> <Coin /> {art.value}</p>}
     {art.commissionId && art.earned > 0 && <p><Coin /> +{art.earned}</p>}
-    {art.achievements?.map(id => <p key={id}>{ACHIEVEMENTS[id][lang]} · <Coin /> +{ACHIEVEMENTS[id].coins}</p>)}
+    {art.achievements?.map(id => <p key={id}>{lang === "ko" ? "도전과제 달성" : "Achievement unlocked"} · {ACHIEVEMENTS[id][lang]} · <Coin /> +{ACHIEVEMENTS[id].coins}</p>)}
     <p>{t(lang,"result.repGain")} <b>+{gain}</b></p>
     {after !== undefined && <><span>{rankTitle(lang, shown)} · Lv.{level.level} · {shown}</span>
       <Meter value={level.ratio} color="#98652f" /></>}

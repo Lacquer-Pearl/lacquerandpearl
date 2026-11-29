@@ -51,7 +51,7 @@ export function storyOrder(apprentice: Apprentice, chapter: Exclude<Chapter, "en
 }
 
 export const ACHIEVEMENTS = {
-  first: { ko: "첫 낙관", en: "First maker’s seal", coins: 20, rep: 5 },
+  first: { ko: "첫 작품 완성", en: "First piece completed", coins: 20, rep: 5 },
   polish: { ko: "빛을 살린 손", en: "A steady polish", coins: 25, rep: 8 },
   patron: { ko: "궁으로 가는 길", en: "The palace road", coins: 50, rep: 15 },
 } as const;
@@ -66,7 +66,7 @@ export function earnedAchievements(art: Artwork, owned: readonly Achievement[]):
 
 export function achievementHint(id: Achievement, lang: Locale) {
   const ko = lang === "ko";
-  if (id === "first") return ko ? "첫 작품 완성 · 선 구름 도안 해금" : "Finish a piece to unlock the line-cloud motif";
+  if (id === "first") return ko ? "선 구름 도안을 사용할 수 있어요." : "Unlocks the line-cloud motif";
   if (id === "polish") return ko ? "연마 85점 이상" : "Score 85 or higher in polishing";
   return ko ? "달밤의 손님에게 작품 전달" : "Deliver the moonlit visitor’s commission";
 }

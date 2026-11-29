@@ -42,7 +42,7 @@ export default function GalleryScreen({ onReturn }: { onReturn?: () => void } = 
           <div className="text-2xl">{t(lang, "gallery.name")}</div>
         </div>
         <details className="seal-album">
-          <summary>{lang === "ko" ? "공방 낙관첩" : "Workshop seals"} · {achievements.length} / {Object.keys(ACHIEVEMENTS).length}</summary>
+          <summary>{lang === "ko" ? "공방 도전과제" : "Workshop achievements"} · {achievements.length} / {Object.keys(ACHIEVEMENTS).length}</summary>
           {(Object.keys(ACHIEVEMENTS) as Achievement[]).map(id =>
             <p key={id}><b>{achievements.includes(id) ? "✓ " : "◇ "}{ACHIEVEMENTS[id][lang]}</b> · {achievementHint(id, lang)}</p>)}
         </details>
