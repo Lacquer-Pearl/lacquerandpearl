@@ -39,7 +39,7 @@ export function storyDialogue(
     say(6, "player", "그렇구나. 말해 줘서 고마워. 자, 첫 손님. 뚜껑도 한 번 열어 봐.", "All right. Thank you for telling me. Now, my very first customer, try the lid.", "hesitation"),
     say(7, "friend", "꼭 맞네. 집에 가면 네가 보낸 편지부터 넣어야겠다.", "A perfect fit. I know what goes inside first. Those letters you sent me.", "hesitation"),
     say(8, "narrator", "문밖까지 배웅한다. 친구가 함을 두 팔로 안고 골목을 돌아간다.", "I walk my friend to the door. The box stays tucked in both arms all the way down the lane.", "bench"),
-    say(9, "thought", "조금 쓰리다. 그래도 그 애가 제 그림을 단번에 알아본 순간은 오래 기억하고 싶다.", "It stings a little. Still, I want to remember the instant my friend recognized that drawing.", "bench"),
+    say(9, "thought", "조금 쓰리다.", "It stings a little.", "bench"),
     say(10, "narrator", "작업대의 자개 부스러기를 하나씩 쓸어 담는다. 어느새 창살 그림자가 빈 의자까지 길게 뻗었다.", "I gather the slivers of shell one by one. The window lattice casts a long shadow over the empty chair.", "late"),
     say(11, "thought", "등잔 심지를 조금만 더 돋워 두자.", "I’ll turn up the wick a little.", "late"),
   ];
