@@ -15,15 +15,15 @@ import { ACHIEVEMENTS, GIFT_ID, VISITOR_ID } from "@/lib/workshopStory";
 import { sfx } from "@/lib/sound";
 
 const craftAdvice: Record<StepId, [string, string]> = {
-  cloth: ["천의 긴 변을 나란히 놓고 가장자리의 빈틈을 살펴보렴.", "Line up the long edges and look for bare wood."],
-  lacquer: ["삼베가 비치는 자리를 찾아 얇게 한 번 더 칠해 보렴.", "Give the spots where cloth shows through another thin coat."],
-  dry: ["계기 바늘이 적정 구간의 끝에 닿기 전에 온습도를 살짝 조절하렴.", "Nudge the temperature and humidity before they drift out of range."],
-  cut: ["급한 모퉁이에서는 잠깐 멈춰 날의 방향부터 잡으렴.", "Pause at tight corners and line up the blade before moving."],
-  attach: ["조각을 놓기 전에 도안의 윤곽과 끝을 먼저 맞춰 보렴.", "Match the tips of the shell to the outline before setting it down."],
-  iron: ["인두를 한곳에 눌렀다가 자개가 붙으면 들어서 옆 조각으로 옮기렴.", "Hold the iron still until the shell bonds, then lift it before moving."],
-  peel: ["종이 끝을 잡고 속도계를 보며 일정하게 떼어 보렴.", "Watch the gauge and peel the paper at a steady pace."],
-  fill: ["조각 사이에 빈 홈이 남았는지 살펴보렴.", "Look for unfilled grooves between pieces."],
-  sand: ["빗금이 남은 곳부터 짧게 갈고 자개빛이 드러나면 손을 떼렴.", "Polish the hatched patches in short strokes and stop when the shell shines."],
+  cloth: ["삼베를 펼칠 때 천의 긴 변을 백골에 나란히 놓고 가장자리에 빈틈이 있는지 살펴보렴.", "line up the long edges of the hemp and look for bare wood."],
+  lacquer: ["옻칠할 때 삼베가 비치는 곳을 찾아 얇게 한 번 더 칠해 보렴.", "give the spots where the cloth shows through another thin coat of lacquer."],
+  dry: ["옻을 말릴 때 계기 바늘이 적정 구간을 벗어나기 전에 온습도를 조금씩 조절해 보렴.", "adjust the temperature and humidity before the cabinet drifts out of range."],
+  cut: ["자개를 자를 때 급한 모퉁이에서 잠깐 멈춰 날의 방향부터 잡아 보렴.", "pause at tight corners and line up the blade before cutting further."],
+  attach: ["자개를 붙일 때 조각의 끝을 도안의 윤곽에 먼저 맞춰 보렴.", "match the tips of the shell to the outline before setting the piece down."],
+  iron: ["인두를 한곳에 눌렀다가 자개가 붙으면 들어서 옆 조각으로 옮겨 보렴.", "hold the iron still until the shell bonds, then lift it before moving."],
+  peel: ["종이를 뗄 때 속도계를 보며 종이 끝을 일정한 속도로 당겨 보렴.", "watch the speed gauge and peel the paper at a steady pace."],
+  fill: ["메움칠할 때 조각 사이에 빈 홈이 남았는지 살펴보렴.", "look for unfilled grooves between the pieces as you apply the fill coat."],
+  sand: ["갈아낼 때 빗금이 남은 곳부터 짧게 문지르고 자개빛이 드러나면 손을 떼 보렴.", "polish the hatched patches in short strokes and stop when the shell shines."],
 };
 const praise = {
   S: ["눈길이 오래 머무는 작품이구나.", "This is a piece to linger over."],
@@ -127,22 +127,32 @@ export default function ArtworkResult({ art, archive = false, onCollection }: {
     window.scrollTo({top: 0});
   };
 
+  const artwork = <Artwork svgRef={svg} design={art.design} showcase unveil={!review}
+    gloss={art.gloss} dull={art.dull} className="block aspect-square w-full" />;
+
   return <div className="screen result-screen">
-    <section key={review ? "review" : "reveal"} className="result-reveal" data-lighting={lighting} data-grade={art.grade} data-reviewing={review}>
-      <div className="result-artwork"><Artwork svgRef={svg} design={art.design} showcase unveil={!review}
-        gloss={art.gloss} dull={art.dull} className="block aspect-square w-full" /></div>
-      <h1 className="result-artwork-title"><b className="grade-badge" style={{ background: GRADE_INFO[art.grade].color }}>{art.grade}</b> {title}</h1>
+    {!review ? <section className="result-reveal" data-grade={art.grade} data-reviewing="false">
+      <div className="result-artwork" role="img" aria-label={title}>{artwork}</div>
+      <h1 className="result-artwork-title"><span className="result-grade"><span className="sr-only">{t(lang, "result.gradeLabel")} </span>{art.grade}</span> {title}</h1>
       <div className="result-actions">
-        <Btn variant="cream" onClick={() => switchView(!review)}>{review ? (ko ? "작품 감상" : "Admire piece") : (ko ? "평가 보기" : "View appraisal")}</Btn>
-        {review ? <Btn variant="gold" onClick={onCollection}>{t(lang,"result.toWorkshop")}</Btn>
-          : <Btn variant="gold" onClick={() => setExporting(true)}><span className="camera-icon" aria-hidden="true" /> {t(lang, "result.save")}</Btn>}
-        {!review && archive && <Btn variant="cream" onClick={onCollection}>{t(lang,"result.toWorkshop")}</Btn>}
+        <button type="button" onClick={() => { sfx.click(); switchView(true); }}>{ko ? "평가 보기" : "View appraisal"}</button>
+        <button type="button" onClick={() => { sfx.click(); setExporting(true); }}>{t(lang, "result.save")}</button>
+        {archive && <button type="button" onClick={() => { sfx.click(); onCollection(); }}>{t(lang, "result.toWorkshop")}</button>}
       </div>
-      {review && tip(0)}
-    </section>
-    {review && <div className="screen-body">
+    </section> : <div className="screen-body">
+      <section className="panel result-stack appraisal-piece">
+        <div className="display-silk small appraisal-preview" role="img" aria-label={title}>{artwork}</div>
+        <h1 className="step-title"><span className="appraisal-grade" style={{ backgroundColor: GRADE_INFO[art.grade].color }}>
+          <span className="sr-only">{t(lang, "result.gradeLabel")} </span>{art.grade}
+        </span> {title}</h1>
+        <div className="flex flex-wrap justify-center gap-2">
+          <Btn variant="cream" onClick={() => switchView(false)}>{ko ? "작품 감상" : "Admire piece"}</Btn>
+          <Btn variant="gold" onClick={onCollection}>{t(lang, "result.toWorkshop")}</Btn>
+        </div>
+        {tip(0)}
+      </section>
       <section className="panel result-stack"><h2>{ko ? "스승님의 한마디" : "Master’s note"}</h2>
-        <MasterTip>{praise[art.grade][ko ? 0 : 1]} {weakest && weakest[1] < 100 && <>{stepName(lang,weakest[0])} · {craftAdvice[weakest[0]][ko ? 0 : 1]}</>}</MasterTip>
+        <MasterTip>{praise[art.grade][ko ? 0 : 1]} {weakest && weakest[1] < 100 && <>{ko ? "다음에는 " : "Next time, "}{craftAdvice[weakest[0]][ko ? 0 : 1]}</>}</MasterTip>
         {tip(1)}
       </section>
       <section className="panel result-stack">

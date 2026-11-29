@@ -125,7 +125,7 @@ export function pieceLight(p: Pick<PlacedPiece, "id" | "r">) {
   return Math.sin(((p.r + (hashKey(p.id) % 360)) * Math.PI) / 90);
 }
 
-export function NacreDefs({ id, pearl, scale = 1 }: { id: string; pearl: Design["pearl"]; scale?: number }) {
+export function NacreDefs({ id, pearl, scale = 1, finishFilter }: { id: string; pearl: Design["pearl"]; scale?: number; finishFilter?: string }) {
   const tex = useNacreTexture(pearl);
   const stops = PEARLS[pearl].stops;
   return (
@@ -147,7 +147,7 @@ export function NacreDefs({ id, pearl, scale = 1 }: { id: string; pearl: Design[
           patternTransform={`scale(${scale}) rotate(${rot})`}
         >
           {tex ? (
-            <image href={tex} width={NACRE_TILE} height={NACRE_TILE} preserveAspectRatio="none" />
+            <image href={tex} width={NACRE_TILE} height={NACRE_TILE} preserveAspectRatio="none" filter={finishFilter} />
           ) : (
             <rect width={NACRE_TILE} height={NACRE_TILE} fill={`url(#${id}-fb)`} />
           )}
@@ -157,7 +157,7 @@ export function NacreDefs({ id, pearl, scale = 1 }: { id: string; pearl: Design[
   );
 }
 
-/** 완성품을 비추는 하나의 창빛을 옻면과 자개가 함께 반사합니다. */
+/** 전시 조명이 비스듬히 이동하며 자개의 층을 드러낸다. */
 function ShowcaseReflection({ unveil = false }: { unveil?: boolean }) {
   return (
     <>
@@ -205,14 +205,23 @@ export function SheenGradient({
       y2={size * 0.8}
       gradientTransform={animate ? undefined : `translate(${-size * 0.18} ${-size * 0.14})`}
     >
-      {/* 살짝 따뜻한 진주 광택 — 누렇지 않고 고급스럽게 */}
-      <stop offset="0" stopColor="#f2f0ec" stopOpacity="0" />
-      <stop offset="0.4" stopColor="#9ecfc8" stopOpacity="0" />
-      <stop offset="0.46" stopColor="#c5e4de" stopOpacity="0.28" />
-      <stop offset="0.5" stopColor="#faf7f2" stopOpacity="0.62" />
-      <stop offset="0.54" stopColor="#d4c4e0" stopOpacity="0.26" />
-      <stop offset="0.6" stopColor="#c8b8c4" stopOpacity="0" />
-      <stop offset="1" stopColor="#f2f0ec" stopOpacity="0" />
+      {showcase ? <>
+        <stop offset=".29" stopColor="#73c8bb" stopOpacity="0" />
+        <stop offset=".425" stopColor="#89d5c6" stopOpacity=".72" />
+        <stop offset=".485" stopColor="#e3eee3" stopOpacity=".38" />
+        <stop offset=".504" stopColor="#fffbea" stopOpacity=".98" />
+        <stop offset=".517" stopColor="#f8eddc" stopOpacity=".67" />
+        <stop offset=".55" stopColor="#d6abd0" stopOpacity=".72" />
+        <stop offset=".66" stopColor="#b4a4cb" stopOpacity="0" />
+      </> : <>
+        <stop offset="0" stopColor="#f2f0ec" stopOpacity="0" />
+        <stop offset="0.4" stopColor="#9ecfc8" stopOpacity="0" />
+        <stop offset="0.46" stopColor="#c5e4de" stopOpacity="0.28" />
+        <stop offset="0.5" stopColor="#faf7f2" stopOpacity="0.62" />
+        <stop offset="0.54" stopColor="#d4c4e0" stopOpacity="0.26" />
+        <stop offset="0.6" stopColor="#c8b8c4" stopOpacity="0" />
+        <stop offset="1" stopColor="#f2f0ec" stopOpacity="0" />
+      </>}
       {animate && showcase && <ShowcaseReflection unveil={unveil} />}
       {animate && !showcase && (
         <animateTransform
@@ -653,14 +662,33 @@ export default function Artwork({
     <>
       <defs>
         {pearls.map((pl) => (
-          <NacreDefs key={pl} id={`${ids.nacre}-${pl}`} pearl={pl} />
+          <NacreDefs key={pl} id={`${ids.nacre}-${pl}`} pearl={pl} scale={showcase ? .68 : 1}
+            finishFilter={showcase ? `url(#${ids.nacre}-finish)` : undefined} />
         ))}
+        {showcase && pearls.length > 0 && <>
+          <filter id={`${ids.nacre}-finish`} colorInterpolationFilters="sRGB" x="0" y="0" width="100%" height="100%">
+            <feColorMatrix type="saturate" values="1.45" />
+            <feComponentTransfer>
+              <feFuncR type="table" tableValues="0 .18 .40 .735 1" />
+              <feFuncG type="table" tableValues="0 .18 .40 .735 1" />
+              <feFuncB type="table" tableValues="0 .18 .40 .735 1" />
+            </feComponentTransfer>
+          </filter>
+          <filter id={`${ids.nacre}-reflectance`} colorInterpolationFilters="sRGB">
+            <feComponentTransfer>
+              <feFuncR type="linear" slope=".72" intercept=".28" />
+              <feFuncG type="linear" slope=".72" intercept=".28" />
+              <feFuncB type="linear" slope=".72" intercept=".28" />
+            </feComponentTransfer>
+          </filter>
+        </>}
         <SheenGradient id={ids.sheen} animate={shimmer} showcase={showcase} unveil={unveil} />
         {showPieces && list.length > 0 && (
           <>
             <MotifMasks id={ids.cuts} motifs={list.map((p) => p.motif)} />
             <mask id={ids.pieceMask} maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="300">
-              {list.map((p) =>
+              {/* The shell grain modulates the moving light. Reuse the finished geometry so cuts and seams stay visible. */}
+              {showcase ? <use href={`#${ids.nacre}-inlay`} filter={`url(#${ids.nacre}-reflectance)`} /> : list.map((p) =>
                 hasBrokenShape(p) ? null : (
                   <g key={p.id} transform={pieceTransform(p)} mask={motifMask(ids.cuts, p.motif)}>
                     <MotifSilhouette motif={p.motif} color="#fff" />
@@ -671,15 +699,23 @@ export default function Artwork({
           </>
         )}
         {/* 본색 위주 — 원형 하이라이트 없이 가장자리만 살짝 어둡게 */}
-        <radialGradient id={ids.lac} cx="0.5" cy="0.45" r="0.85">
+        <radialGradient id={ids.lac} gradientUnits="userSpaceOnUse" cx={showcase ? 99 : 150} cy={showcase ? 78 : 135} r="255">
           <stop offset="0" stopColor={lac.color} />
-          <stop offset="0.7" stopColor={lac.color} />
+          <stop offset={showcase ? ".25" : ".7"} stopColor={lac.color} />
           <stop offset="1" stopColor={lac.deep} />
         </radialGradient>
         <radialGradient id={ids.lacEdge} cx="0.5" cy="0.5" r="0.58">
           <stop offset="0.78" stopColor="#000" stopOpacity="0" />
           <stop offset="1" stopColor="#000" stopOpacity="0.42" />
         </radialGradient>
+        {showcase && isLac && (
+          <radialGradient id={`${ids.lac}-lamp`} gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1"
+            gradientTransform="translate(96 58) rotate(-32) scale(142 34)">
+            <stop stopColor="#fff1d8" stopOpacity={.19 * gloss} />
+            <stop offset=".5" stopColor="#e8eee7" stopOpacity={.1 * gloss} />
+            <stop offset="1" stopColor="#e8eee7" stopOpacity="0" />
+          </radialGradient>
+        )}
         {/* 면 전반 옅은 명암 — 좌상 밝음 → 우하 그림자 */}
         <linearGradient id={`${ids.lac}-base`} x1="0.12" y1="0.08" x2="0.92" y2="0.96">
           <stop offset="0" stopColor="#faf8f4" stopOpacity={0.16 * gloss} />
@@ -721,11 +757,10 @@ export default function Artwork({
           <stop offset="0" stopColor="#faf7f2" stopOpacity="0" />
           <stop offset="0.38" stopColor="#faf7f2" stopOpacity="0" />
           <stop offset="0.44" stopColor="#faf7f2" stopOpacity={0.06 * reflectedLight} />
-          <stop offset="0.5" stopColor="#faf8f4" stopOpacity={0.18 * reflectedLight} />
+          <stop offset="0.5" stopColor="#faf8f4" stopOpacity={(showcase ? .1 : .18) * reflectedLight} />
           <stop offset="0.56" stopColor="#faf7f2" stopOpacity={0.06 * reflectedLight} />
           <stop offset="0.62" stopColor="#faf7f2" stopOpacity="0" />
           <stop offset="1" stopColor="#faf7f2" stopOpacity="0" />
-          {shimmer && gloss > 0 && showcase && <ShowcaseReflection unveil={unveil} />}
           {shimmer && gloss > 0 && !showcase && (
             <animateTransform
               attributeName="gradientTransform"
@@ -824,6 +859,7 @@ export default function Artwork({
           <>
             <rect width="300" height="300" fill={`url(#${ids.lac})`} />
             {design.shape === "box" && design.lacquer === "black" && <image data-lid-area="" href="/images/demo/lid.webp" x="30" y="55" width="240" height="190" preserveAspectRatio="none" />}
+            {showcase && <rect width="300" height="300" fill={`url(#${ids.lac}-lamp)`} />}
             <rect width="300" height="300" filter={`url(#${ids.micro})`} opacity="0.05" />
           </>
         )}
@@ -847,8 +883,8 @@ export default function Artwork({
           </g>
         ))}
 
-        {showPieces &&
-          list.map((p) => (
+        {showPieces && <g id={`${ids.nacre}-inlay`}>
+          {list.map((p) => (
             <g key={p.id} transform={pieceTransform(p)}>
               <PieceGraphics
                 piece={p}
@@ -864,6 +900,7 @@ export default function Artwork({
               />
             </g>
           ))}
+        </g>}
 
         {/* 기본 광택(항상) + 훑는 직선 띠 */}
         {gloss > 0 && (
@@ -886,7 +923,7 @@ export default function Artwork({
                 height="300"
                 fill={`url(#${ids.sheen})`}
                 mask={`url(#${ids.pieceMask})`}
-                opacity={0.42 * reflectedLight * (1 - Math.min(0.7, overallDull))}
+                opacity={(showcase ? .95 : .42) * reflectedLight * (1 - Math.min(0.7, overallDull))}
               />
             )}
           </g>
@@ -901,7 +938,7 @@ export default function Artwork({
             pointerEvents="none"
           />
         )}
-        {isLac && design.finish?.unpolished && <path d={design.finish.unpolished} fill={lac.color} opacity={0.68 * FINISH_MARK_OPACITY} filter={`url(#${ids.soft})`} pointerEvents="none" />}
+        {isLac && design.finish?.unpolished && <path d={design.finish.unpolished} fill={showcase ? `url(#${ids.lac})` : lac.color} opacity={0.68 * FINISH_MARK_OPACITY} filter={`url(#${ids.soft})`} pointerEvents="none" />}
         {isLac && design.finish?.iron?.map((p, i) => (
           <ellipse key={i} cx={p.x} cy={p.y} rx={5 + 7 * p.strength} ry="5" fill="#704026" opacity={(0.18 + 0.24 * p.strength) * FINISH_MARK_OPACITY} pointerEvents="none" />
         ))}
@@ -933,7 +970,7 @@ export default function Artwork({
           d={shape.path}
           fill="none"
           stroke={`url(#${ids.rimHi})`}
-          strokeWidth="1.7"
+          strokeWidth={showcase ? ".85" : "1.7"}
           strokeLinejoin="round"
           transform="translate(150 150) scale(1.006) translate(-150 -150)"
           pointerEvents="none"
