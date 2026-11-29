@@ -55,6 +55,7 @@ function Reward({ art, lang, archive }: { art: Piece; lang: Locale; archive: boo
   const level = reputationLevel(shown);
   return <section className="panel result-stack">
     <h2>{lang === "ko" ? "보상" : "Rewards"}</h2>
+    {!art.commissionId && <p><b>{t(lang, "result.appraise")}</b> <Coin /> {art.value}</p>}
     {art.commissionId && art.earned > 0 && <p><Coin /> +{art.earned}</p>}
     {art.achievements?.map(id => <p key={id}>{ACHIEVEMENTS[id][lang]} · <Coin /> +{ACHIEVEMENTS[id].coins}</p>)}
     <p>{t(lang,"result.repGain")} <b>+{gain}</b></p>
@@ -129,6 +130,9 @@ export default function ArtworkResult({ art, archive = false, onCollection }: {
 
   const artwork = <Artwork svgRef={svg} design={art.design} showcase unveil={!review}
     gloss={art.gloss} dull={art.dull} className="block aspect-square w-full" />;
+  const gradeBadge = <span className="appraisal-grade" style={{ backgroundColor: GRADE_INFO[art.grade].color }}>
+    <span className="sr-only">{t(lang, "result.gradeLabel")} </span>{art.grade}
+  </span>;
 
   return <div className="screen result-screen">
     {!review ? <section className="result-reveal" data-grade={art.grade} data-reviewing="false">
@@ -142,9 +146,7 @@ export default function ArtworkResult({ art, archive = false, onCollection }: {
     </section> : <div className="screen-body">
       <section className="panel result-stack appraisal-piece">
         <div className="display-silk small appraisal-preview" role="img" aria-label={title}>{artwork}</div>
-        <h1 className="step-title"><span className="appraisal-grade" style={{ backgroundColor: GRADE_INFO[art.grade].color }}>
-          <span className="sr-only">{t(lang, "result.gradeLabel")} </span>{art.grade}
-        </span> {title}</h1>
+        <h1 className="step-title">{gradeBadge} {title}</h1>
         <div className="flex flex-wrap justify-center gap-2">
           <Btn variant="cream" onClick={() => switchView(false)}>{ko ? "작품 감상" : "Admire piece"}</Btn>
           <Btn variant="gold" onClick={onCollection}>{t(lang, "result.toWorkshop")}</Btn>
@@ -156,7 +158,7 @@ export default function ArtworkResult({ art, archive = false, onCollection }: {
         {tip(1)}
       </section>
       <section className="panel result-stack">
-        <div className="score-heading"><h2>{t(lang,"result.total")} · {art.total}{pts}</h2>
+        <div className="score-heading"><h2>{t(lang,"result.total")} · <span className="whitespace-nowrap">{art.total}{pts} {gradeBadge}</span></h2>
           <details><summary aria-label={ko ? "등급 기준" : "Grade thresholds"}>?</summary><p>S ≥90 · A ≥78 · B ≥62 · C ≥45 · D &lt;45<br />
             {t(lang,art.commissionId ? "result.match" : "result.design")} {art.commissionId ? 40 : 25}% · {t(lang,"result.craft")} {art.commissionId ? 60 : 75}%</p></details></div>
         <Meter value={art.designScore/100} label={<>{t(lang, art.commissionId ? "result.match" : "result.design")} · {art.designScore}</>} />
@@ -176,9 +178,9 @@ export default function ArtworkResult({ art, archive = false, onCollection }: {
           {!archive && (gift || visitor) && <Btn variant="gold" onClick={() => go("board")}>{ko ? "이야기 이어보기" : "Continue the story"}</Btn>}
           {!archive && !gift && !visitor && <Btn variant="gold" onClick={() => go("board")}>{t(lang,"result.next")}</Btn>}
         </div>}
-      </> : <><div className="panel"><b>{t(lang, "result.appraise")}</b> <Coin /> {art.value}</div>
+      </> : <><Reward art={art} lang={lang} archive={archive} />
         {!archive && <Btn variant="pink" onClick={() => go("title")}>{t(lang,"result.home")}</Btn>}
-        <Reward art={art} lang={lang} archive={archive} /></>}
+      </>}
       {archive ? <Btn variant="cream" onClick={onCollection}>{t(lang,"result.toWorkshop")}</Btn>
         : delivered && <Btn variant="cream" onClick={() => go("title")}>{t(lang,"result.home")}</Btn>}
     </div>}
