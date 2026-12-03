@@ -89,14 +89,16 @@ export default function DryStep({ design, onDone }: { design: Design; onDone: (s
     return () => clearInterval(id);
   }, [running, onDone, lang]);
 
-  const [adjustment, setAdjustment] = useState<{ dh: number; dt: number } | null>(null);
+  const [adjustment, setAdjustment] = useState<{ gauge: "humidity" | "temp"; before: number; after: number } | null>(null);
+  const climatePanel = useRef<HTMLDivElement>(null);
   const [practice, setPractice] = useState(0);
   const cue = guided && !running && progress === 0 ? PRACTICE[practice] : undefined;
   const nudge = (dh: number, dt: number) => {
     if (cue && (cue.dh !== dh || cue.dt !== dt)) return;
-    setAdjustment({ dh, dt });
+    const before = dh ? live.current.h : live.current.t;
     live.current.h = Math.max(20, Math.min(100, live.current.h + dh));
     live.current.t = Math.max(5, Math.min(40, live.current.t + dt));
+    setAdjustment({ gauge: dh ? "humidity" : "temp", before, after: dh ? live.current.h : live.current.t });
     setH(live.current.h);
     setT(live.current.t);
     if (cue) {
@@ -121,11 +123,12 @@ export default function DryStep({ design, onDone }: { design: Design; onDone: (s
   const inT = t >= T_ZONE[0] && t <= T_ZONE[1];
   const inside = phase === "inside";
 
-  const reading = !cue || !adjustment ? undefined : adjustment.dh
-    ? `${tr(lang, "dry.humidity")} ${Math.round(h - adjustment.dh)}% → ${Math.round(h)}%`
-    : `${tr(lang, "dry.temp")} ${(t - adjustment.dt).toFixed(0)}℃ → ${t.toFixed(0)}℃`;
+  useEffect(() => {
+    if (inside && guided) climatePanel.current?.scrollIntoView({ block: "nearest" });
+  }, [inside, guided]);
+
   return (
-    <LessonGate reading={reading} lookFirst={inside && cue ? "climate" : undefined} untilComplete lesson={phase === "open" ? "dry" : inside && cue ? (["humidify", "vent", "heat", "cool"] as const)[practice] : undefined}>
+    <LessonGate untilComplete lesson={phase === "open" ? "dry" : undefined}>
       <BenchLayout
         tools={<>
           <StepHeader title={tr(lang, "dry.title")} icon="torch">
@@ -143,35 +146,19 @@ export default function DryStep({ design, onDone }: { design: Design; onDone: (s
               </>
             )}
           </StepHeader>
-          {(!inside || cue) && <p className="demo-hint" aria-live="polite">{inside ? cue?.[lang] : (lang === "ko" ? "건조장 문을 닫아 주세요." : "Close the cabinet.")}</p>}
-          {inside && (
-            <div className="dry-controls grid grid-cols-4 gap-2">
-              <Btn size="sm" variant="lavender" sound={false} data-lesson="humidify" onClick={() => nudge(6, 0)} disabled={progress >= 100 || !!cue && cue.dh !== 6}>
-                <NudgeLabel text={tr(lang, "dry.humidify")} />
-              </Btn>
-              <Btn size="sm" variant="cream" sound={false} data-lesson="vent" onClick={() => nudge(-6, 0)} disabled={progress >= 100 || !!cue && cue.dh !== -6}>
-                <NudgeLabel text={tr(lang, "dry.vent")} />
-              </Btn>
-              <Btn size="sm" variant="pink" sound={false} data-lesson="heat" onClick={() => nudge(0, 2)} disabled={progress >= 100 || !!cue && cue.dt !== 2}>
-                <NudgeLabel text={tr(lang, "dry.heat")} />
-              </Btn>
-              <Btn size="sm" variant="mint" sound={false} data-lesson="cool" onClick={() => nudge(0, -2)} disabled={progress >= 100 || !!cue && cue.dt !== -2}>
-                <NudgeLabel text={tr(lang, "dry.cool")} />
-              </Btn>
-            </div>
-          )}
+          {phase === "open" && <p className="demo-hint">{lang === "ko" ? "건조장 문을 닫아 주세요." : "Close the cabinet."}</p>}
         </>}
         progress={<>
           {inside ? (
-            <div data-reading="climate" data-gauge={adjustment ? (adjustment.dh ? "humidity" : "temp") : undefined} className="panel flex flex-col gap-3 py-3">
+            <div ref={climatePanel} data-reading="climate" data-gauge={adjustment?.gauge} className="panel flex flex-col gap-3 py-3">
               <Meter
                 value={(h - 20) / 80}
                 zone={[(H_ZONE[0] - 20) / 80, (H_ZONE[1] - 20) / 80]}
                 color={inH ? "var(--mint-deep)" : "var(--blue)"}
                 label={
                   <>
-                    <span>{tr(lang, "dry.humidity")}</span>
-                    <span>{Math.round(h)}% {cue && !!adjustment?.dh && (adjustment.dh > 0 ? "↑" : "↓")}</span>
+                    <span>{tr(lang, "dry.humidity")} · 70–85%</span>
+                    <span>{Math.round(h)}%</span>
                   </>
                 }
               />
@@ -181,8 +168,8 @@ export default function DryStep({ design, onDone }: { design: Design; onDone: (s
                 color={inT ? "var(--mint-deep)" : "var(--orange)"}
                 label={
                   <>
-                    <span>{tr(lang, "dry.temp")}</span>
-                    <span>{t.toFixed(1)}℃ {cue && !!adjustment?.dt && (adjustment.dt > 0 ? "↑" : "↓")}</span>
+                    <span>{tr(lang, "dry.temp")} · 20–30℃</span>
+                    <span>{t.toFixed(1)}℃</span>
                   </>
                 }
               />
@@ -196,6 +183,24 @@ export default function DryStep({ design, onDone }: { design: Design; onDone: (s
                   </>
                 }
               />
+              {guided && <div className="text-sm" aria-live="polite" aria-atomic="true">
+                {adjustment && <p>{tr(lang, adjustment.gauge === "humidity" ? "dry.humidity" : "dry.temp")} · {Math.round(adjustment.before)} → {Math.round(adjustment.after)}{adjustment.gauge === "humidity" ? "%" : "℃"}</p>}
+                {cue && <p><b>{tr(lang, "master.name")}</b> · {cue[lang]}</p>}
+              </div>}
+              <div className="dry-controls grid grid-cols-4 gap-2">
+                <Btn size="sm" variant="lavender" sound={false} data-lesson="humidify" onClick={() => nudge(6, 0)} disabled={progress >= 100 || !!cue && cue.dh !== 6}>
+                  <NudgeLabel text={tr(lang, "dry.humidify")} />
+                </Btn>
+                <Btn size="sm" variant="cream" sound={false} data-lesson="vent" onClick={() => nudge(-6, 0)} disabled={progress >= 100 || !!cue && cue.dh !== -6}>
+                  <NudgeLabel text={tr(lang, "dry.vent")} />
+                </Btn>
+                <Btn size="sm" variant="pink" sound={false} data-lesson="heat" onClick={() => nudge(0, 2)} disabled={progress >= 100 || !!cue && cue.dt !== 2}>
+                  <NudgeLabel text={tr(lang, "dry.heat")} />
+                </Btn>
+                <Btn size="sm" variant="mint" sound={false} data-lesson="cool" onClick={() => nudge(0, -2)} disabled={progress >= 100 || !!cue && cue.dt !== -2}>
+                  <NudgeLabel text={tr(lang, "dry.cool")} />
+                </Btn>
+              </div>
             </div>
           ) : (
             <div className="panel py-3 text-center text-sm text-[var(--brown)]">

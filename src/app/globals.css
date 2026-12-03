@@ -2174,6 +2174,8 @@ button.step-dot:focus-visible {
 .bench-next > button { width: 100%; }
 .bench-next:empty, .bench-readings:empty { display: none; }
 .design-tool-tabs { display: flex; gap: 10px; }
+.dry-controls .btn { min-height: 44px; min-width: 0; padding-inline: 2px; }
+.dry-controls:has(:disabled) .btn:enabled { outline: 2px solid #98652f; outline-offset: 2px; }
 .tool-tab { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 16px; min-height: 46px; color: #382a20; background: #f3e8d4; border: 1px solid #a68864; border-radius: 8px; font-weight: 650; }
 
 .bench-status:has(.bench-next:not(:empty)) { display: contents; }
@@ -2217,7 +2219,8 @@ body:has(.tool-drawer[open]) { overflow: hidden; }
   .bench-readings > .nest-notice, .bench-tools > .saw-instruction,
   .bench-tools > .demo-hint, .bench-tools > .strip-length { order: -3; }
   .bench-readings > .design-sel-slot { order: 1; }
-  .bench-tools > .dry-controls, .bench-tools > [data-lesson=peel] { order: 4; }
+  .bench-readings > [data-reading=climate] { order: -2; }
+  .bench-tools > [data-lesson=peel] { order: 4; }
   .bench-layout:has(.cut-preview) .bench-surface { display: none; }
   .bench-layout:has(.method-card) .bench-next { order: 4; position: static; }
   .bench-tools > .method-card { order: 5; }
