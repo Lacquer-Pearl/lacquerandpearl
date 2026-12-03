@@ -2137,8 +2137,8 @@ button.step-dot:focus-visible {
 .apprentice-panel p { margin-block: 8px 18px; font-size: clamp(1.05rem, 2vw, 1.3rem); word-break: keep-all; }
 .apprentice-perspective { text-align: center; text-shadow: 0 2px 10px #19110c; }
 .apprentice-perspective h1 { font: 600 clamp(1.25rem, 3vw, 1.8rem)/1.5 var(--font-title), serif; word-break: keep-all; }
-.apprentice-signature { display: grid; gap: 5px; width: min(100%, 17rem); margin: 0 auto 16px; text-align: left; color: #e7d5b7; font-size: .9rem; }
-.apprentice-signature input { padding: 10px 12px; border: 1px solid #ac9879; border-radius: 5px; color: #392c22; background: #fff5e3; font-size: 1rem; }
+.apprentice-signature { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; width: min(100%, 17rem); margin: 0 auto 16px; text-align: left; color: #e7d5b7; font-size: .9rem; }
+.apprentice-signature input { box-sizing: border-box; width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid #ac9879; border-radius: 5px; color: #392c22; background: #fff5e3; font-size: 1rem; }
 .apprentice-options { display: flex; justify-content: center; gap: 14px; margin-top: 20px; }
 .apprentice-options button { min-width: 100px; }
 .master-lesson { display: flex; align-items: flex-end; gap: 12px; padding: 10px 14px 10px 6px; background: #f4ead8; color: #3d3028; border-radius: 6px; }
